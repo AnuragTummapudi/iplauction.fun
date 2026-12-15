@@ -910,15 +910,6 @@ const TEAM_COLORS = {
 };
 const ALL_TEAM_IDS = ['MI','CSK','RCB','KKR','DC','PBKS','RR','SRH','GT','LSG'];
 
-function getPrivateActivityEstimate(publicRooms, publicPlayers) {
-  const roomsBase = Math.max(3, publicRooms * 2 + (publicPlayers > 0 ? 2 : 4));
-  const playerBase = Math.max(12, publicPlayers * 2 + publicRooms * 3 + 6);
-  return {
-    rooms: roomsBase,
-    players: playerBase,
-  };
-}
-
 // ─── Lobby Chat Box ──────────────────────────────────────────────────────────
 const TEAM_CLRS = {
   CSK:'#F9CA24',MI:'#4FC3F7',RCB:'#FF5252',KKR:'#CE93D8',SRH:'#FF8A65',
@@ -1010,7 +1001,6 @@ const LobbyChatBox = memo(function LobbyChatBox({ chatLog, emit, roomCode, myNam
 
 function BrowseRooms({ name, setName, nameRef, serverRooms, completedRooms, fetchRooms, loading, error, doJoin, onViewCompleted, liveStats, onBack, onCreate, GOLD }) {
   const [activeTab, setActiveTab] = useState('waiting'); // Show joinable rooms first!
-  const privateActivity = getPrivateActivityEstimate(liveStats.rooms, liveStats.players);
 
   // Filter logic
   const sortRoomsStable = useCallback((rooms) => (
@@ -1051,7 +1041,7 @@ function BrowseRooms({ name, setName, nameRef, serverRooms, completedRooms, fetc
             <div className="rb-title" style={{ fontSize: 26, letterSpacing: 2 }}>BROWSING <span style={{ color: GOLD }}>ROOMS</span></div>
             <div className="rb-subtitle" style={{ fontSize: 10, letterSpacing: 2, color: '#444' }}>{liveStats.rooms} PUBLIC LOBBIES ACTIVE</div>
             <div className="rb-subtitle" style={{ fontSize: 10, letterSpacing: 2, color: '#5b6472', marginTop: 4 }}>
-              PRIVATE ACTIVITY: {privateActivity.rooms}+ ROOMS · {privateActivity.players}+ PLAYERS
+              PRIVATE ROOMS REQUIRE A CODE
             </div>
           </div>
           <div className="rb-header-actions">
@@ -1262,7 +1252,6 @@ function RoomContent() {
   const [rivalsMatches, setRivalsMatches] = useState([]);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [matchmakingLineIndex, setMatchmakingLineIndex] = useState(0);
-  const privateActivity = useMemo(() => getPrivateActivityEstimate(liveStats.rooms, liveStats.players), [liveStats.players, liveStats.rooms]);
   const [matchmakingStartedAt, setMatchmakingStartedAt] = useState(null);
   const [matchmakingTimedOut, setMatchmakingTimedOut] = useState(false);
   const [matchmakingCycle, setMatchmakingCycle] = useState(0);
@@ -1436,13 +1425,13 @@ function RoomContent() {
       if (!settled && fetchSeq === roomsFetchSeqRef.current) setRoomsLoading(false);
     }, 8000);
 
-    fetch(`${getBackendUrl()}/api/rooms`, { cache: 'no-store', signal: controller.signal })
+    fetch(`${getBackendUrl()}/api/rooms${phase === 'home' ? '?preview=1' : ''}`, { cache: 'no-store', signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         window.clearTimeout(timeout);
+        if (!data) throw new Error('Room fetch failed');
         window.clearTimeout(fallbackTimeout);
-        if (data) applyRooms(data);
-        else throw new Error('Room fetch failed');
+        applyRooms(data);
       })
       .catch(() => {
         window.clearTimeout(timeout);
@@ -1452,7 +1441,7 @@ function RoomContent() {
           applyRooms(data);
         });
       });
-  }, [emit]);
+  }, [emit, phase]);
 
   useEffect(() => {
     if (phase === 'home' || phase === 'join') {
@@ -1460,7 +1449,7 @@ function RoomContent() {
       // Socket pushes 'public-rooms-updated' on changes; the slow poll is only a fallback while the tab is visible.
       const refreshIfVisible = () => { if (document.visibilityState === 'visible') fetchRooms(); };
       const t = setInterval(refreshIfVisible, 30000);
-      const off = on('public-rooms-updated', fetchRooms);
+      const off = on('public-rooms-updated', refreshIfVisible);
       document.addEventListener('visibilitychange', refreshIfVisible);
       return () => {
         clearInterval(t);
@@ -2046,10 +2035,10 @@ function RoomContent() {
               <div className="rp-live-dot" />
               {liveStats.rooms > 0
                 ? `${liveStats.rooms} ROOM${liveStats.rooms !== 1 ? 'S' : ''} ACTIVE • ${liveStats.players} PLAYER${liveStats.players !== 1 ? 'S' : ''} ONLINE`
-                : 'NO ACTIVE ROOMS — CREATE ONE!'}
+                : 'NO PUBLIC ROOMS — CREATE ONE!'}
             </div>
             <div style={{ color:'#667085', fontSize:11, letterSpacing:2, marginTop:-10, marginBottom:18 }}>
-              PRIVATE ROOMS ALSO RUN IN PARALLEL • TYPICALLY {privateActivity.rooms}+ PRIVATE LOBBIES WITH {privateActivity.players}+ PLAYERS
+              PRIVATE ROOMS ARE HIDDEN. USE YOUR INVITE CODE TO JOIN.
             </div>
 
             <div className="rp-choices">

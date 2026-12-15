@@ -187,47 +187,30 @@ function hasLiveSocket(socketId) {
     return Boolean(socketId && io.sockets.sockets.has(socketId));
 }
 
-async function reconcileRoomPresence(room, { removeEmptyPublicLobby = false } = {}) {
-    if (!room) return null;
-
-    let changed = false;
-    for (const player of Object.values(room.players || {})) {
-        const shouldBeOffline = !hasLiveSocket(player.socketId);
-        if (player.offline !== shouldBeOffline) {
-            player.offline = shouldBeOffline;
-            changed = true;
+function reconcileRoomPresence(room) {
+    for (const player of Object.values(room.players)) {
+        if (!player.offline && !hasLiveSocket(player.socketId)) {
+            player.offline = true;
+            markRoomDirty(room);
         }
     }
-
-    if (changed) {
-        markRoomDirty(room);
-    }
-
-    if (room.status === 'lobby' && getVisiblePlayers(room).length === 0) {
-        if (!room.isPrivate && removeEmptyPublicLobby) {
-            await removeRoom(room.code);
-            return null;
-        }
-
-        if (changed) {
-            await persistRoom(room);
-        }
-    } else if (changed) {
-        await persistRoom(room);
-    }
-
     return room;
+}
+
+// Socket membership belongs to this process. Redis snapshots are for recovery,
+// and reading the directory must never start timers or delete saved lobbies.
+function livePublicRooms() {
+    return [...rooms.values()].filter(room => !room.isPrivate && !isRoomOver(room)
+        && getVisiblePlayers(room).some(p => hasLiveSocket(p.socketId)));
 }
 
 function getCurrentMatchStatus(matchKey, now = new Date()) {
     return buildRivalsMatchSnapshot(matchKey, now);
 }
 
-async function findOpenRivalsRoom(matchKey) {
-    const publicCodes = await redis.smembers('public_rooms');
-    for (const code of publicCodes) {
-        const room = await reconcileRoomPresence(await getRoom(code), { removeEmptyPublicLobby: true });
-        if (!room || room.roomType !== 'rivals' || room.rivalsMatch?.key !== matchKey || isRoomOver(room)) continue;
+function findOpenRivalsRoom(matchKey) {
+    for (const room of livePublicRooms()) {
+        if (room.roomType !== 'rivals' || room.rivalsMatch?.key !== matchKey) continue;
         if (getActivePlayers(room).length < getRoomPlayerLimit(room)) {
             return room;
         }
@@ -263,8 +246,7 @@ const finishedGames = [];
 // Grace period timers: Map<playerId, timeoutId>
 const disconnectTimers = new Map();
 const pendingPersistTimers = new Map();
-let publicRoomsCache = null;
-const PUBLIC_ROOMS_CACHE_MS = 5000;
+let historyRequest = null;
 // finished rooms only change when a game ends, so they are cached much longer
 let finishedRoomsCache = null;
 const FINISHED_ROOMS_CACHE_MS = 60_000;
@@ -333,11 +315,11 @@ app.get('/', (req, res) => {
     res.send('🏏 IPL Auction Server is running!');
 });
 
-// GET /api/rooms — returns all active public rooms (from Redis index)
+// GET /api/rooms — returns all active public rooms (from live sockets)
 app.get('/api/rooms', async (req, res) => {
     try {
         res.setHeader('Cache-Control', 'no-store');
-        res.json(await getPublicRoomsPayload());
+        res.json(await getPublicRoomsPayload(req.query.preview === '1'));
     } catch (e) {
         console.error("[REST] Room Fetch Error:", e);
         res.status(500).json({ error: "Failed to fetch rooms" });
@@ -500,21 +482,14 @@ app.delete('/api/admin/rooms/:code', async (req, res) => {
 // ─── Persistence ────────────────────────────────────────────────────────────
 
 // Helper to keep track of public rooms in a central index
-async function addToPublicIndex(code) {
-    publicRoomsCache = null;
-    try { await redis.sadd('public_rooms', code); } catch (e) { }
-}
 async function removeFromPublicIndex(code) {
-    publicRoomsCache = null;
-    try { await redis.srem('public_rooms', code); } catch (e) { }
+    try { await redis.srem('public_rooms', code); } catch (e) { console.error('[REDIS] Index removal failed', e); }
 }
 async function addToFinishedIndex(code) {
-    publicRoomsCache = null;
     finishedRoomsCache = null;
     try { await redis.sadd(FINISHED_ROOM_SET_KEY, code); } catch (e) { }
 }
 async function removeFromFinishedIndex(code) {
-    publicRoomsCache = null;
     finishedRoomsCache = null;
     try { await redis.srem(FINISHED_ROOM_SET_KEY, code); } catch (e) { }
 }
@@ -566,10 +541,16 @@ async function getFinishedRooms() {
     if (finishedRoomsCache && now - finishedRoomsCache.createdAt < FINISHED_ROOMS_CACHE_MS) {
         return finishedRoomsCache.snapshots;
     }
+    historyRequest ??= loadFinishedRooms(now).finally(() => { historyRequest = null; });
+    return historyRequest;
+}
+
+async function loadFinishedRooms(now) {
     try {
         const codes = await redis.smembers(FINISHED_ROOM_SET_KEY);
-        const loaded = await Promise.all(codes.map(async (code) => {
-            const rawSummary = await redis.get(`finished_summary:${code.toUpperCase()}`);
+        const summaries = codes.length ? await redis.mget(...codes.map(code => `finished_summary:${code.toUpperCase()}`)) : [];
+        const loaded = await Promise.all(codes.map(async (code, i) => {
+            const rawSummary = summaries[i];
             const snapshot = rawSummary
                 ? (typeof rawSummary === 'string' ? JSON.parse(rawSummary) : rawSummary)
                 : await getFinishedRoomSnapshot(code); // rooms finished before summaries existed
@@ -586,7 +567,8 @@ async function getFinishedRooms() {
         return snapshots;
     } catch (e) {
         console.error("[REDIS] Finished rooms fetch error:", e);
-        return [];
+        finishedRoomsCache = { createdAt: now - FINISHED_ROOMS_CACHE_MS + 5000, snapshots: finishedRoomsCache?.snapshots || [] };
+        return finishedRoomsCache.snapshots;
     }
 }
 
@@ -629,55 +611,39 @@ function mapFinishedRoom(room) {
         roomType: room.roomType || 'standard',
         activeTeamIds: room.activeTeamIds || TEAM_IDS,
         rivalsMatch: room.rivalsMatch || null,
-        participants: room.participants || [],
         finishedAt: room.finishedAt,
         totalSold: room.totalSold,
-        topBuy: room.topBuy || null
     };
 }
 
-async function getPublicRoomsPayload() {
-    const now = Date.now();
-    if (publicRoomsCache && now - publicRoomsCache.createdAt < PUBLIC_ROOMS_CACHE_MS) {
-        return publicRoomsCache.payload;
-    }
-
-    const publicCodes = await redis.smembers('public_rooms');
-    const activeRooms = [];
-
-    for (const code of publicCodes) {
-        const room = await reconcileRoomPresence(await getRoom(code), { removeEmptyPublicLobby: true });
-        if (!room) continue;
-        if (room.isPrivate || isRoomOver(room)) continue;
-        if (getVisiblePlayers(room).length === 0) {
-            await removeFromPublicIndex(code);
-            continue;
-        }
-        activeRooms.push(mapPublicRoom(room));
-    }
-
-    const totalPlayers = activeRooms.reduce((sum, r) => sum + r.players, 0);
-    const completedRooms = (await getFinishedRooms())
+async function getPublicRoomsPayload(preview = false) {
+    const completedRooms = preview ? [] : (await getFinishedRooms())
         .filter(room => !room.isPrivate)
+        .slice(0, 30)
         .map(mapFinishedRoom);
-
-    const payload = {
-        active: activeRooms,
+    const activeRooms = livePublicRooms().map(mapPublicRoom);
+    const totalPlayers = activeRooms.reduce((sum, r) => sum + r.players, 0);
+    return {
+        active: preview ? activeRooms.slice(0, 3) : activeRooms,
         completed: completedRooms,
         totalRooms: activeRooms.length,
         totalPlayers,
     };
-    publicRoomsCache = { createdAt: now, payload };
-    return payload;
 }
 
-async function persistRoom(room) {
-    if (!room) return;
+// Serialize saves for a room so slow writes cannot overwrite a newer snapshot.
+function persistRoom(room) {
+    clearScheduledPersist(room.code);
+    room._saving = (room._saving || Promise.resolve()).then(() => saveRoom(room));
+    return room._saving;
+}
+
+async function saveRoom(room) {
     try {
         const roomKey = `room:${room.code}`;
-        const localRevision = room.revision || 0;
         // Read only the revision number, not the whole room document (that doubled Redis bandwidth).
         const existingRevision = Number(await redis.get(`room_rev:${room.code}`)) || 0;
+        const localRevision = room.revision || 0;
         if (existingRevision > localRevision) {
             console.warn(`[REDIS] Skip stale persist for room ${room.code}: local revision ${localRevision}, remote revision ${existingRevision}`);
             return;
@@ -685,10 +651,12 @@ async function persistRoom(room) {
 
         // The player queue never changes after the auction starts, so it is written once
         // under its own key instead of with every save.
+        const tx = redis.multi();
         const queue = room.gameState?.playerQueue;
         if (Array.isArray(queue) && room._persistedQueueRef !== queue) {
-            await redis.set(`room_queue:${room.code}`, JSON.stringify(queue), { ex: 3600 * 24 });
-            room._persistedQueueRef = queue;
+            tx.set(`room_queue:${room.code}`, JSON.stringify(queue), { ex: 86400 });
+        } else if (Array.isArray(queue)) {
+            tx.expire(`room_queue:${room.code}`, 86400);
         }
         const gameState = room.gameState ? { ...room.gameState, playerQueue: undefined, queueStored: Array.isArray(queue) } : room.gameState;
 
@@ -698,6 +666,7 @@ async function persistRoom(room) {
             hostId: room.hostId,
             status: room.status,
             isPrivate: room.isPrivate || false,
+            showPlayerRatings: !!room.showPlayerRatings,
             auctionMode: room.auctionMode || 'mega',
             squadLimit: room.squadLimit || getDefaultSquadLimit(room.auctionMode),
             purse: normalizePurse(room.purse, room.squadLimit),
@@ -713,20 +682,23 @@ async function persistRoom(room) {
             revision: localRevision,
             updatedAt: room.updatedAt || Date.now()
         };
-        // Save room with 24-hour expiry
-        await redis.set(roomKey, JSON.stringify(data), { ex: 3600 * 24 });
-        await redis.set(`room_rev:${room.code}`, localRevision, { ex: 3600 * 24 });
-
-        // Keep rooms discoverable only while someone is online.
-        if (!data.isPrivate && !isRoomOver(data) && getVisiblePlayers(data).length > 0) {
-            await addToPublicIndex(room.code);
-        } else {
-            await removeFromPublicIndex(room.code);
+        const online = getVisiblePlayers(data).length > 0;
+        const ttl = !online && data.status === 'lobby' ? 300 : 86400;
+        tx.set(roomKey, JSON.stringify(data), { ex: ttl });
+        tx.set(`room_rev:${room.code}`, localRevision, { ex: ttl });
+        const listed = !data.isPrivate && !isRoomOver(data) && online;
+        if (listed !== room._listed) {
+            if (listed) tx.sadd('public_rooms', room.code);
+            else tx.srem('public_rooms', room.code);
         }
+        await tx.exec();
+        room._listed = listed;
+        room._persistedQueueRef = queue;
+        return true;
     } catch (e) { console.error("[REDIS] Save Error:", e); }
 }
 
-async function getRoom(code) {
+async function getRoom(code, { reportFailure = false } = {}) {
     if (!code) return null;
     const ucCode = code.toUpperCase();
     let room = rooms.get(ucCode);
@@ -742,6 +714,7 @@ async function getRoom(code) {
                 if (room.gameState?.queueStored && !Array.isArray(room.gameState.playerQueue)) {
                     const queueData = await redis.get(`room_queue:${ucCode}`);
                     room.gameState.playerQueue = queueData ? (typeof queueData === 'string' ? JSON.parse(queueData) : queueData) : [];
+                    if (!room.gameState.playerQueue.length) throw new Error('Missing player queue');
                     room._persistedQueueRef = room.gameState.playerQueue;
                 }
                 room.revision = room.revision || 0;
@@ -755,17 +728,17 @@ async function getRoom(code) {
                     room.status = 'finished';
                     if (room.gameState) room.gameState.phase = 'finished';
                 }
+                if (rooms.has(ucCode)) return rooms.get(ucCode);
                 rooms.set(ucCode, room);
                 console.log(`[REDIS] Restored Room: ${ucCode}`);
-                if (room.status === 'active' && room.gameState && !room.timerInterval && !isRoomOver(room)) {
-                    startGameTick(room);
-                }
             }
-        } catch (e) { console.error("[REDIS] Load Error:", e); }
+        } catch (e) {
+            console.error("[REDIS] Load Error:", e);
+            if (reportFailure) throw e;
+            return null;
+        }
     }
-    if (room) {
-        room = await reconcileRoomPresence(room);
-    }
+    if (room) reconcileRoomPresence(room);
     return room;
 }
 
@@ -874,6 +847,7 @@ function finishCurrent(room) {
 }
 
 function advanceToNext(room) {
+    if (rooms.get(room.code) !== room || !getVisiblePlayers(room).length) return;
     const gs = room.gameState;
     // the host may have ended the auction during the 2.5s sold/unsold pause
     if (!gs || (gs.phase !== 'sold' && gs.phase !== 'unsold')) return;
@@ -1185,7 +1159,6 @@ let roomListBroadcastTimer = null;
 function broadcastRoomList() {
     // Tell browsing clients the public list changed, at most once every 3s.
     // Every broadcast makes each browsing client refetch /api/rooms.
-    publicRoomsCache = null;
     if (roomListBroadcastTimer) return;
     roomListBroadcastTimer = setTimeout(() => {
         roomListBroadcastTimer = null;
@@ -1284,8 +1257,8 @@ io.on('connection', (socket) => {
             rivalsMatch: room.rivalsMatch,
         });
 
-        await persistRoom(room);
         if (!room.isPrivate) broadcastRoomList();
+        await persistRoom(room);
     });
 
     // ── Rivals Matchmaking ──
@@ -1311,7 +1284,7 @@ io.on('connection', (socket) => {
             disconnectTimers.delete(playerId);
         }
 
-        let room = await findOpenRivalsRoom(match.key);
+        let room = findOpenRivalsRoom(match.key);
         let createdRoom = false;
 
         if (!room) {
@@ -1443,10 +1416,23 @@ io.on('connection', (socket) => {
 
     // ── Join Room ──
     socket.on('join-room', async ({ code, playerName, playerId, preferredRole }, cb) => {
+        code = typeof code === 'string' ? code.trim().toUpperCase() : '';
         if (!playerId) return cb?.({ ok: false, error: 'Missing Player ID' });
 
-        const room = await getRoom(code);
+        let room;
+        try {
+            room = await getRoom(code, { reportFailure: true });
+        } catch {
+            return cb?.({ ok: false, retryable: true, error: 'Room storage is temporarily unavailable. Please try again.' });
+        }
         if (!room) return cb?.({ ok: false, error: 'Room not found' });
+        if (!socket.connected) return;
+        if (room.status === 'active' && room.gameState && !room.timerInterval) {
+            startGameTick(room);
+            if (['sold', 'unsold'].includes(room.gameState.phase)) {
+                setTimeout(() => advanceToNext(room), 2500);
+            }
+        }
 
         // Cancel any pending disconnect timer
         if (disconnectTimers.has(playerId)) {
@@ -1471,8 +1457,8 @@ io.on('connection', (socket) => {
             const state = getLobbyState(room);
             io.to(code).emit('lobby-update', state);
             pushSystemMessage(room, `${playerName} rejoined`);
-
-            await persistRoom(room);
+            if (!room.isPrivate) broadcastRoomList();
+            schedulePersistRoom(room);
             return cb?.({
                 ok: true,
                 code,
@@ -1745,6 +1731,7 @@ io.on('connection', (socket) => {
         const player = room.players[currentPlayerId];
         if (!player || player.isSpectator) return cb?.({ ok: false, error: 'Spectators cannot select teams' });
 
+        if (!getActiveTeamIds(room).includes(teamId)) return cb?.({ ok: false, error: 'Invalid team' });
         const taken = Object.values(room.players).some(p => p.teamId === teamId && p.id !== currentPlayerId && !p.isSpectator);
         if (taken) return cb?.({ ok: false, error: 'Team already taken' });
 
@@ -1787,7 +1774,7 @@ io.on('connection', (socket) => {
                 clearInterval(room.timerInterval);
                 room.timerInterval = null;
             }
-            await removeRoom(currentRoom);
+            await removeRoom(currentRoom).catch(e => console.error("[REDIS] Cleanup failed", e));
             if (!room.isPrivate) broadcastRoomList();
             cb?.({ ok: true, kickedPlayerId: targetPlayerId });
             if (kickedSocket) {
@@ -2048,8 +2035,10 @@ io.on('connection', (socket) => {
         gs.bidLog = [{ teamId, bid: nb, playerName: player.name }, ...gs.bidLog].slice(0, 7);
         markRoomDirty(room);
 
-        // Broadcast immediately — no setTimeout, no debounce
-        io.to(currentRoom).emit('game-state', getClientState(room, { includePlayerQueue: false, includeSelectionState: false }));
+        io.to(currentRoom).emit('game-state', {
+            roomCode: room.code, currentBid: nb, currentBidder: teamId,
+            timer: gs.timer, bidLog: gs.bidLog,
+        });
         cb?.({ ok: true, newBid: nb });
 
         // Increased debounce from 200ms → 500ms to reduce Redis write storms
@@ -2295,13 +2284,14 @@ io.on('connection', (socket) => {
     // ping-timeout to fire.
     socket.on('leave-lobby', async () => {
         if (!currentRoom || !currentPlayerId) return;
-        const room = await getRoom(currentRoom);
+        const room = rooms.get(currentRoom);
         if (!room || !room.players[currentPlayerId]) return;
 
         // Only act while the room is still in lobby (not started).
         if (room.status !== 'lobby') return;
 
         const player = room.players[currentPlayerId];
+        if (player.socketId !== socket.id) return;
         player.offline = true;
         markRoomDirty(room);
 
@@ -2311,8 +2301,7 @@ io.on('connection', (socket) => {
             // We keep it in Redis (with a short 5-min TTL) so a fast
             // network-recovery rejoin still works, but nobody new can
             // discover it.
-            await persistRoom(room);          // removes from public index
-            await redis.expire(`room:${room.code}`, 300); // 5-min TTL for orphaned lobby
+            await persistRoom(room);
             broadcastRoomList();
             console.log(`[ROOM] ${currentRoom} hidden from public list (owner left lobby)`);
         } else {
@@ -2328,34 +2317,27 @@ io.on('connection', (socket) => {
     socket.on('disconnect', async () => {
         console.log(`[-] ${socket.id} (Player: ${currentPlayerId || 'Unknown'}) disconnected`);
         if (!currentRoom || !currentPlayerId) return;
-        const room = await getRoom(currentRoom);
+        const room = rooms.get(currentRoom);
         if (!room || !room.players[currentPlayerId]) return;
 
         const player = room.players[currentPlayerId];
+        if (player.socketId !== socket.id) return;
         player.offline = true;
+        markRoomDirty(room);
         pushSystemMessage(room, `${player.name} went offline`);
 
         const activePlayers = Object.values(room.players).filter(p => !p.offline);
 
         if (activePlayers.length === 0) {
-            if (room.timerInterval) clearInterval(room.timerInterval);
-            if (isRoomOver(room)) {
-                await persistRoom(room);
-                rooms.delete(currentRoom.toUpperCase());
-                console.log(`[ROOM] ${currentRoom} unloaded from memory and kept in Redis for replay`);
-                return;
-            }
-
-            // Empty lobby — immediately remove from public discovery so no
-            // one stumbles into a ghost room.  Keep in Redis for 60 s so a
-            // fast-reconnecting owner can still rejoin.
-            await persistRoom(room);           // removes from public index
-            if (room.status === 'lobby') {
-                await redis.expire(`room:${room.code}`, 300); // 5-min safety TTL
-            }
-            rooms.delete(currentRoom.toUpperCase());
-            console.log(`[ROOM] ${currentRoom} has no online players; hidden from public list`);
+            clearInterval(room.timerInterval);
+            room.timerInterval = null;
             if (!room.isPrivate) broadcastRoomList();
+            const saved = await persistRoom(room);
+            const unload = () => {
+                if (rooms.get(room.code) === room && !getVisiblePlayers(room).length) rooms.delete(room.code);
+            };
+            if (saved) unload();
+            else setTimeout(unload, 300_000).unref();
             return;
         }
 
@@ -2382,7 +2364,7 @@ io.on('connection', (socket) => {
         // without falsely evicting the player.
         const gracePeriodId = setTimeout(async () => {
             disconnectTimers.delete(currentPlayerId);
-            const r = await getRoom(currentRoom);
+            const r = rooms.get(currentRoom);
             if (!r || !r.players[currentPlayerId]) return;
 
             const p = r.players[currentPlayerId];
@@ -2396,7 +2378,7 @@ io.on('connection', (socket) => {
                 const remaining = Object.values(r.players).filter(p2 => !p2.offline);
                 if (remaining.length === 0) {
                     if (r.timerInterval) clearInterval(r.timerInterval);
-                    await removeRoom(currentRoom);
+                    await removeRoom(currentRoom).catch(e => console.error("[REDIS] Cleanup failed", e));
                 } else {
                     const st = getLobbyState(r);
                     io.to(currentRoom).emit('lobby-update', st);
@@ -2412,5 +2394,8 @@ io.on('connection', (socket) => {
 
 const PORT = process.env.PORT || 3001;
 httpServer.listen(PORT, () => {
-    console.log(`\n  🏏 IPL Auction Server running on http://localhost:${PORT}\n`);
+    redis.ping()
+        .then(() => console.log('[REDIS] Connected'))
+        .catch(() => console.error('[REDIS] Connection failed. Check Upstash REST credentials and quota.'));
+    console.log(`\n  🏏 IPL Auction Server running on http://localhost:${httpServer.address().port}\n`);
 });

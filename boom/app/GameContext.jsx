@@ -211,6 +211,63 @@ export function GameProvider({ children }) {
     return n;
   });
 
+  function restoreRoom(savedRoom, savedName, hasRoomParam) {
+    emit("join-room", { code: savedRoom, playerName: savedName, playerId }, (res) => {
+      if (res.ok) {
+        setLobbyPlayers(res.players);
+        setIsHost(res.hostId === playerId);
+        setIsSpectator(!!res.isSpectator);
+        if (res.auctionMode) setLobbyMode(res.auctionMode);
+        setRoomMeta({
+          roomType: res.roomType || 'standard',
+          activeTeamIds: res.activeTeamIds || null,
+          rivalsMatch: res.rivalsMatch || null,
+          roomName: res.roomName || res.gameState?.roomName || null,
+          squadLimit: res.squadLimit || null,
+          purse: res.purse || null,
+          showPlayerRatings: !!res.showPlayerRatings,
+        });
+        if (res.roomStatus === "active") {
+          setMultiGS(res.gameState);
+          const me = (res.players || []).find((player) => player.id === playerId);
+          const shouldEnterAuction = res.isSpectator || !!me?.teamId;
+          if (shouldEnterAuction) {
+            if (pathname !== '/auction') {
+              router.push(buildUrl('/auction', { room: res.gameState?.roomCode || savedRoom, mode: (res.auctionMode || 'MEGA').toUpperCase(), spectator: res.isSpectator ? 1 : undefined }));
+            }
+          } else if (pathname !== '/room') {
+            router.push(buildUrl('/room', { action: 'lobby', room: res.code || savedRoom, mode: res.auctionMode || undefined }));
+          }
+        } else if (res.roomStatus === "finished") {
+          clearSavedMultiplayerSession();
+          setMultiGS(res.gameState);
+          if (hasRoomParam) {
+            router.push(buildUrl('/results', { room: savedRoom, mode: res.auctionMode }));
+          }
+        } else if (pathname === '/room') {
+           // If they were at home and chose a public room, stay on appropriate phase
+           setAuctionMode(res.auctionMode || 'mega');
+        }
+      } else if (!res.retryable) {
+        clearSavedMultiplayerSession();
+      }
+    });
+  }
+
+  // A reconnect creates a new socket with no room membership.
+  const disconnected = useRef(false);
+  useEffect(() => {
+    const offDisconnect = on('disconnect', () => { disconnected.current = true; });
+    const offConnect = on('connect', () => {
+      if (!disconnected.current) return;
+      disconnected.current = false;
+      if (playMode === 'multi' && roomCode && myName && (pathname === '/auction' || pathname === '/room')) {
+        restoreRoom(roomCode, myName, true);
+      }
+    });
+    return () => { offDisconnect(); offConnect(); };
+  });
+
   // Auto-Rejoin (runs once on mount)
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -253,46 +310,7 @@ export function GameProvider({ children }) {
       setMyName(savedName);
       setPlayMode("multi");
 
-      emit("join-room", { code: savedRoom, playerName: savedName, playerId }, (res) => {
-        if (res.ok) {
-          setLobbyPlayers(res.players);
-          setIsHost(res.hostId === playerId);
-          setIsSpectator(!!res.isSpectator);
-          if (res.auctionMode) setLobbyMode(res.auctionMode);
-          setRoomMeta({
-            roomType: res.roomType || 'standard',
-            activeTeamIds: res.activeTeamIds || null,
-            rivalsMatch: res.rivalsMatch || null,
-            roomName: res.roomName || null,
-            squadLimit: res.squadLimit || null,
-            purse: res.purse || null,
-            showPlayerRatings: !!res.showPlayerRatings,
-          });
-          if (res.roomStatus === "active") {
-            setMultiGS(res.gameState);
-            const me = (res.players || []).find((player) => player.id === playerId);
-            const shouldEnterAuction = res.isSpectator || !!me?.teamId;
-            if (shouldEnterAuction) {
-              if (pathname !== '/auction') {
-                router.push(buildUrl('/auction', { room: res.gameState?.roomCode || savedRoom, mode: (res.auctionMode || 'MEGA').toUpperCase(), spectator: res.isSpectator ? 1 : undefined }));
-              }
-            } else if (pathname !== '/room') {
-              router.push(buildUrl('/room', { action: 'lobby', room: res.code || savedRoom, mode: res.auctionMode || undefined }));
-            }
-          } else if (res.roomStatus === "finished") {
-            clearSavedMultiplayerSession();
-            setMultiGS(res.gameState);
-            if (roomParam) {
-              router.push(buildUrl('/results', { room: savedRoom, mode: res.auctionMode }));
-            }
-          } else if (pathname === '/room') {
-             // If they were at home and chose a public room, stay on appropriate phase
-             setAuctionMode(res.auctionMode || 'mega');
-          }
-        } else {
-          clearSavedMultiplayerSession();
-        }
-      });
+      restoreRoom(savedRoom, savedName, !!roomParam);
     } else if (savedPlayMode === "single") {
       const savedGS = localStorage.getItem("ipl_single_gs");
       const savedScreen = localStorage.getItem("ipl_single_screen");

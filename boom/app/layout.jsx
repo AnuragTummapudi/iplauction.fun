@@ -51,7 +51,6 @@ export default function RootLayout({ children }) {
         <meta name="google-adsense-account" content="ca-pub-2556312199314107" />
         <link rel="dns-prefetch" href="https://images.icc-cricket.com" />
         <link rel="dns-prefetch" href="https://documents.iplt20.com" />
-        <link rel="preload" as="image" href="/assets/Hero_players.png" fetchPriority="high" />
         {/* Google tag (gtag.js) */}
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-K3B8D7K8YY"
