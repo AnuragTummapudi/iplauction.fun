@@ -20,10 +20,10 @@ export const metadata = {
     path: '/',
   }),
   metadataBase: new URL(SITE_URL),
-  applicationName: 'IPL Auction Simulator',
+  applicationName: 'iplauction.fun',
   appleWebApp: {
     capable: true,
-    title: 'IPL Auction Simulator',
+    title: 'iplauction.fun',
     statusBarStyle: 'black-translucent',
   },
   manifest: '/manifest.webmanifest',
@@ -40,8 +40,6 @@ export const metadata = {
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export default function RootLayout({ children }) {

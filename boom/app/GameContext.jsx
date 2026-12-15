@@ -377,6 +377,7 @@ export function GameProvider({ children }) {
       }));
     });
     const off2 = on("game-started", (gs) => {
+      window.gtag?.('event', 'auction_started');
       // Set multiGS synchronously (not in startTransition) so it's immediately
       // available when rivals-found or auction effects check it in the next render.
       setMultiGS(gs);
@@ -412,6 +413,7 @@ export function GameProvider({ children }) {
       });
     });
     const off4 = on("game-over", (gs) => {
+      window.gtag?.('event', 'auction_completed');
       clearSavedMultiplayerSession();
       startTransition(() => {
         setMultiGS(prev => mergeGameState(prev, gs));

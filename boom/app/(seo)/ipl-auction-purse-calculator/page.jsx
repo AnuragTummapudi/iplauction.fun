@@ -1,3 +1,4 @@
+import Calculator from './Calculator';
 import '../seo.css';
 import SeoLandingPage from '../SeoLandingPage';
 import { seoPages } from '../seo-pages';
@@ -15,5 +16,5 @@ export const metadata = createMetadata({
 });
 
 export default function Page() {
-  return <SeoLandingPage page={page} />;
+  return <SeoLandingPage page={page}><Calculator /></SeoLandingPage>;
 }

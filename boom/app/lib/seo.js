@@ -1,5 +1,5 @@
 export const SITE_URL = 'https://www.iplauction.fun';
-export const SITE_NAME = 'IPL Auction Simulator';
+export const SITE_NAME = 'iplauction.fun';
 export const DEFAULT_OG_IMAGE = '/assets/Hero_players.jpg';
 
 export const primaryKeywords = [
@@ -34,6 +34,7 @@ export function createMetadata({
   index = true,
   type = 'website',
 }) {
+  if (!title.includes(SITE_NAME)) title = `${title} | ${SITE_NAME}`;
   const canonicalUrl = absoluteUrl(canonicalPath || path);
 
   return {
@@ -92,7 +93,7 @@ export function organizationSchema() {
     name: SITE_NAME,
     url: SITE_URL,
     logo: absoluteUrl('/assets/favicon.png'),
-    sameAs: [SITE_URL],
+    sameAs: ['https://github.com/AnuragTummapudi/iplauction.fun'],
   };
 }
 
@@ -104,11 +105,6 @@ export function websiteSchema() {
     url: SITE_URL,
     inLanguage: 'en-IN',
     description: 'Free IPL auction simulator for mock IPL auctions, multiplayer auction rooms, real-time bidding, purse strategy, and fantasy team building.',
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: `${SITE_URL}/players?search={search_term_string}`,
-      'query-input': 'required name=search_term_string',
-    },
   };
 }
 
@@ -161,15 +157,19 @@ export function faqSchema(faqs) {
 
 export const coreFaqs = [
   {
-    question: 'How to play IPL auction with friends?',
-    answer: 'Create a private auction room, choose the auction mode, share the room code with friends, select franchises, and start bidding. Each team uses a limited purse, so managers must balance star players, role coverage, and squad depth.',
+    question: 'Where can I play an IPL auction with friends for free?',
+    answer: 'On iplauction.fun, create a private room, choose a display name and share the invite link. Each friend picks a different franchise. The host starts the auction once everyone is ready.',
   },
   {
-    question: 'What is the best IPL auction simulator?',
-    answer: 'IPL Auction Simulator at iplauction.fun is built for fast multiplayer mock auctions with private rooms, real-time bidding, IPL-style purses, player pools, team pages, and post-auction squad results.',
+    question: 'Do I need an account or a download?',
+    answer: 'No. Open the game in a phone or desktop browser and enter a display name. Keep the same browser open so you can reconnect to your team.',
   },
   {
-    question: 'How does IPL auction purse work?',
-    answer: 'Every franchise starts with a fixed auction purse. Each winning bid reduces the remaining budget, so every team must decide when to spend big and when to save money for later players and squad balance.',
+    question: 'Can I play without a group?',
+    answer: 'Open Live Rooms to find a public lobby. If a game is underway, you can watch or take an available franchise when the room allows it.',
+  },
+  {
+    question: 'Does the purse use real money?',
+    answer: 'No. The purse is a virtual budget for the game. Winning a player reduces the amount your team can spend on the remaining squad.',
   },
 ];

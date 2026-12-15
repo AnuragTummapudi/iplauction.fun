@@ -9,7 +9,9 @@ export default function robots() {
         disallow: [
           '/ad',
           '/api/',
-          '/auction',
+          '/auction$',
+          '/auction?',
+          '/auction-room/',
           '/join/',
           '/lobby/',
           '/mode',

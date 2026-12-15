@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from 'react';
+import Link from 'next/link';
+import { slugify } from '../lib/seo';
 import BrandLink from '../components/BrandLink';
 import playersData from '../data/Players.json';
 import PlayerFlipCard from '../components/PlayerFlipCard';
@@ -152,7 +154,12 @@ export default function PlayersPage() {
                 padding: '16px 0'
               }}>
                 {displayedPlayers.map((p) => (
-                  <PlayerFlipCard key={p.id} player={p} />
+                  <div key={p.id}>
+                    <PlayerFlipCard player={p} />
+                    <Link prefetch={false} href={`/players/${slugify(p.name)}`} style={{display:'block', textAlign:'center', marginTop:12, color:'#ff967a'}}>
+                      {p.name} profile →
+                    </Link>
+                  </div>
                 ))}
               </div>
               

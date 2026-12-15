@@ -3,6 +3,9 @@ import JsonLd from '../components/JsonLd';
 import { breadcrumbSchema, coreFaqs, faqSchema } from '../lib/seo';
 
 const sharedLinks = [
+  ['Invite friends', '/ipl-auction-with-friends'],
+  ['Community stats', '/auction-insights'],
+  ['Frequently asked questions', '/faq'],
   ['Create an auction room', '/room?action=create'],
   ['Browse IPL players', '/players'],
   ['View IPL teams', '/teams'],
@@ -11,9 +14,10 @@ const sharedLinks = [
   ['Build an IPL team', '/ipl-team-builder'],
 ];
 
-export default function SeoLandingPage({ page }) {
+export default function SeoLandingPage({ page, children }) {
   return (
     <main className="seo-page">
+      <Link href="/" className="seo-home">iplauction.fun</Link>
       <JsonLd data={faqSchema(page.faqs || coreFaqs)} />
       <JsonLd data={breadcrumbSchema([{ name: 'Home', path: '/' }, { name: page.title, path: page.path }])} />
 
@@ -27,6 +31,7 @@ export default function SeoLandingPage({ page }) {
         </div>
       </section>
 
+      {children}
       <section className="seo-band">
         <div className="seo-grid">
           {page.features.map((feature) => (
@@ -48,8 +53,8 @@ export default function SeoLandingPage({ page }) {
         <aside>
           <h2>Explore IPL auction tools</h2>
           <nav>
-            {sharedLinks.map(([label, href]) => (
-              <Link key={href} href={href}>{label}</Link>
+            {sharedLinks.filter(([, href]) => href !== page.path).map(([label, href]) => (
+              <Link prefetch={false} key={href} href={href}>{label}</Link>
             ))}
           </nav>
         </aside>
@@ -57,7 +62,7 @@ export default function SeoLandingPage({ page }) {
 
       <section className="seo-faq">
         <h2>IPL Auction Simulator FAQs</h2>
-        {coreFaqs.map((faq) => (
+        {(page.faqs || coreFaqs).map((faq) => (
           <details key={faq.question}>
             <summary>{faq.question}</summary>
             <p>{faq.answer}</p>

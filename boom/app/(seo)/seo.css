@@ -142,3 +142,21 @@
     grid-template-columns: 1fr;
   }
 }
+
+.seo-page .seo-hero { padding-top: 52px; padding-bottom: 36px; }
+.seo-page .seo-hero h1 { font-size: clamp(2.2rem, 6vw, 5.5rem); line-height: 1.05; overflow-wrap: anywhere; }
+.seo-home { display: block; color: #fff; font: 700 1.25rem var(--font-display); padding: 24px; max-width: 1180px; margin: auto; }
+.seo-page .seo-content h2, .seo-page .seo-faq h2 { font-size: clamp(1.7rem, 4vw, 2.5rem); line-height: 1.15; margin-bottom: 16px; }
+.seo-page .seo-content p { margin-bottom: 1em; }
+.planner { max-width: 860px; padding: 24px; margin: auto; background: #141414; border-top: 3px solid #e8603c; }
+.planner h2 { font: 700 1.65rem var(--font-display); }
+.planner label, .planner p { display: block; color: #d0d0d0; line-height: 1.55; margin-top: 12px; }
+.planner-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr)); gap: 12px; }
+.planner input { display: block; width: 100%; padding: 12px; margin-top: 6px; background: #070707; color: white; border: 1px solid #555; border-radius: 5px; font-size: 1rem; }
+.planner output { display: block; margin: 20px 0 8px; font: 700 1.28rem var(--font-main); color: #ff967a; }
+.planner-list { max-height: 350px; overflow: auto; margin-top: 12px; }
+.planner button { padding: 12px; text-align: left; color: white; cursor: pointer; background: #252525; border: 1px solid #404040; }
+.planner-list button { display: flex; gap: 6px; flex-wrap: wrap; justify-content: space-between; width: 100%; }
+.planner button:disabled { opacity: .5; cursor: default; }
+.planner button:enabled:hover { background: #493125; }
+.planner-picks { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }

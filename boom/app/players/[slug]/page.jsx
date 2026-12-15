@@ -14,7 +14,7 @@ function roleLabel(role) {
 }
 
 export function generateStaticParams() {
-  return players.slice(0, 250).map((player) => ({ slug: slugify(player.name) }));
+  return players.map((player) => ({ slug: slugify(player.name) }));
 }
 
 export async function generateMetadata({ params }) {

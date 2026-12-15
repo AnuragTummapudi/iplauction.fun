@@ -523,7 +523,7 @@ export default function App() {
       {/* TOP BAR */}
       <div className="ipl-topbar" style={{ background: "linear-gradient(90deg,#0B0D16 0%,#141008 50%,#0B0D16 100%)", borderBottom: `1px solid ${BORDER}`, padding: "8px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <div className="ipl-topbar-title" style={{ fontFamily: "var(--font-main), sans-serif", fontSize: 22, color: GOLD, letterSpacing: 3 }}>BIDWICKET IPL AUCTION</div>
+          <div className="ipl-topbar-title" style={{ fontFamily: "var(--font-main), sans-serif", fontSize: 22, color: GOLD, letterSpacing: 3 }}>iplauction.fun IPL AUCTION</div>
 
           <div style={{ background: `${GOLD}18`, border: `1px solid ${GOLD}30`, borderRadius: 4, padding: "2px 10px", fontSize: 10, color: GOLD, fontWeight: 600, letterSpacing: 1 }}>{gs.currentSetName}</div>
           {isMulti && <div style={{ background: "#22D3EE18", border: "1px solid #22D3EE30", borderRadius: 4, padding: "2px 8px", fontSize: 9, color: "#22D3EE", letterSpacing: 1 }}>LIVE</div>}
@@ -888,7 +888,7 @@ function Home({ onPlay, onCreateRoom, onJoinRoom }) {
       <div style={{ textAlign: "center", zIndex: 1, animation: "fadeUp .6s ease-out" }}>
         <div style={{ color: `${GOLD}77`, fontSize: 11, letterSpacing: 8, marginBottom: 22, fontWeight: 600 }}>TATA INDIAN PREMIER LEAGUE</div>
 
-        <div className="home-title" style={{ fontFamily: "var(--font-main), sans-serif", fontSize: 110, lineHeight: 0.85, letterSpacing: 12, color: "#f0f0f0", textShadow: `0 0 100px ${GOLD}18` }}>BIDWICKET IPL<br /><span style={{ color: GOLD, textShadow: `0 0 80px ${GOLD}88, 0 0 160px ${GOLD}33` }}>AUCTION</span></div>
+        <div className="home-title" style={{ fontFamily: "var(--font-main), sans-serif", fontSize: 110, lineHeight: 0.85, letterSpacing: 12, color: "#f0f0f0", textShadow: `0 0 100px ${GOLD}18` }}>iplauction.fun IPL<br /><span style={{ color: GOLD, textShadow: `0 0 80px ${GOLD}88, 0 0 160px ${GOLD}33` }}>AUCTION</span></div>
         <div className="home-year" style={{ fontFamily: "var(--font-main), sans-serif", fontSize: 58, color: "#1e1e1e", letterSpacing: 22, marginTop: 6 }}>2025</div>
         <div style={{ color: "#444", fontSize: 12, marginTop: 22, letterSpacing: 5 }}>THE ULTIMATE BIDDING SIMULATION</div>
         <button className="home-btn" onClick={onPlay} style={{ marginTop: 52, background: `#E8603C`, border: "none", borderRadius: 3, padding: "17px 60px", color: "#000", fontSize: 17, fontWeight: 900, cursor: "pointer", letterSpacing: 5, fontFamily: "var(--font-main), sans-serif", boxShadow: `0 4px 60px ${GOLD}55, 0 0 0 1px ${GOLD}22` }}>START AUCTION</button>
@@ -908,14 +908,14 @@ function Home({ onPlay, onCreateRoom, onJoinRoom }) {
 function ModeSelect({ onSelect }) {
   const [hov, setHov] = useState(null);
   const modes = [
-    { id: "mega", title: "BIDWICKET IPL MEGA AUCTION", subtitle: "500+ Official Players · 40+ Sets", desc: "Full mega auction with all official sets.", icon: "🏟️", players: "500+", color: GOLD },
-    { id: "mini", title: "BIDWICKET IPL MINI AUCTION", subtitle: "200 Players · Quick Mode", desc: "Quick game with top players from all categories shuffled randomly.", icon: "⚡", players: "200", color: "#22D3EE" },
+    { id: "mega", title: "iplauction.fun IPL MEGA AUCTION", subtitle: "500+ Official Players · 40+ Sets", desc: "Full mega auction with all official sets.", icon: "🏟️", players: "500+", color: GOLD },
+    { id: "mini", title: "iplauction.fun IPL MINI AUCTION", subtitle: "200 Players · Quick Mode", desc: "Quick game with top players from all categories shuffled randomly.", icon: "⚡", players: "200", color: "#22D3EE" },
   ];
   return (
     <div style={{ minHeight: "100vh", background: BG, fontFamily: "var(--font-main), sans-serif", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
       <style>{`@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}`}</style>
       <div style={{ textAlign: "center", marginBottom: 50, animation: "fadeUp .4s ease-out" }}>
-        <div style={{ fontFamily: "var(--font-main), sans-serif", fontSize: "clamp(32px,5vw,52px)", letterSpacing: 8, color: GOLD }}>SELECT BIDWICKET IPL AUCTION MODE</div>
+        <div style={{ fontFamily: "var(--font-main), sans-serif", fontSize: "clamp(32px,5vw,52px)", letterSpacing: 8, color: GOLD }}>SELECT iplauction.fun IPL AUCTION MODE</div>
       </div>
       <div style={{ display: "flex", gap: 24, animation: "fadeUp .5s ease-out", flexWrap: "wrap", justifyContent: "center", padding: "0 20px" }}>
         {modes.map(m => (
@@ -984,7 +984,7 @@ function GeminiAnalysisScreen({ gs, onBack }) {
       return `**${t.name} (${t.id})**\nPlaying XI:\n${lines || "  No players"}\nRemaining Purse: Rs.${purseLeft}Cr`;
     }).join("\n\n---\n\n");
 
-    const prompt = `You are a world-class IPL cricket analyst with deep knowledge of IPL 2025 conditions and current player form. Based on the BidWicket IPL Auction results below, critically analyze and rank ALL 10 teams from BEST (1st) to WORST (10th).
+    const prompt = `You are a world-class IPL cricket analyst with deep knowledge of IPL 2025 conditions and current player form. Based on the iplauction.fun IPL Auction results below, critically analyze and rank ALL 10 teams from BEST (1st) to WORST (10th).
 
 Consider: team balance (batting depth, bowling attack, all-round options, wicket-keeping), IPL 2025 current player form and recent performances, overseas slot usage (max 4 allowed), death bowling and powerplay specialists, star power and match-winners, and overall squad synergy.
 
@@ -1230,13 +1230,13 @@ function Results({ gs, myTeamId: mti, onRestart }) {
     if (!el) return;
     const canvas = await html2canvas(el, { backgroundColor: BG, scale: 2 });
     const link = document.createElement("a");
-    link.download = `BidWicket-${team?.short}-XI.png`;
+    link.download = `iplauction.fun-${team?.short}-XI.png`;
     link.href = canvas.toDataURL("image/png");
     link.click();
   };
 
   const shareWhatsApp = () => {
-    const text = `🏏 *BidWicket IPL Auction* \nCheck out my Playing XI for *${team?.name}*!\n\n${displayList.map((p, i) => `${i + 1}. ${ROLE_EMOJI[p.role]} ${p.name}`).join("\n")}\n\nBuild your own squad at BidWicket!`;
+    const text = `🏏 *iplauction.fun IPL Auction* \nCheck out my Playing XI for *${team?.name}*!\n\n${displayList.map((p, i) => `${i + 1}. ${ROLE_EMOJI[p.role]} ${p.name}`).join("\n")}\n\nBuild your own squad at iplauction.fun!`;
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank");
   };
 
@@ -1244,7 +1244,7 @@ function Results({ gs, myTeamId: mti, onRestart }) {
     <div style={{ minHeight: "100vh", background: BG, fontFamily: "var(--font-main), sans-serif", padding: "clamp(16px,3vh,28px)" }}>
       <style>{`@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}.res-squad{grid-template-columns:repeat(2,1fr)!important}@media(max-width:700px){.res-squad{grid-template-columns:1fr!important}}`}</style>
       <div style={{ textAlign: "center", marginBottom: 28 }}>
-        <div style={{ fontFamily: "var(--font-main), sans-serif", fontSize: "clamp(30px,5vw,54px)", color: GOLD, letterSpacing: 8 }}>BIDWICKET IPL AUCTION COMPLETE</div>
+        <div style={{ fontFamily: "var(--font-main), sans-serif", fontSize: "clamp(30px,5vw,54px)", color: GOLD, letterSpacing: 8 }}>iplauction.fun IPL AUCTION COMPLETE</div>
 
         <div style={{ color: "#555", fontSize: 12, letterSpacing: 3, marginTop: 4 }}>{soldCount} SOLD · {unsoldCount} UNSOLD</div>
       </div>

@@ -49,7 +49,9 @@ test('live directory, outage, reconnect, compact bids and cold restore', { timeo
     const identity = { playerId: 'one', playerName: 'One' };
     const { code } = await host.emitWithAck('create-room', identity);
     const other = await connect();
-    await other.emitWithAck('create-room', { playerId: 'two', isPrivate: true });
+    const hidden = await other.emitWithAck('create-room', { playerId: 'two', isPrivate: true });
+    assert.equal((await fetch(url + '/api/rooms/' + hidden.code)).status, 404);
+    assert.equal((await fetch(url + '/api/rooms/' + code)).status, 200);
     assert.deepEqual((await list()).active.map(r => r.code), [code]);
     assert.equal((await list('?preview=1')).totalRooms, 1);
     other.disconnect();

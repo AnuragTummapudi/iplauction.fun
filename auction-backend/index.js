@@ -364,7 +364,8 @@ async function peekRoom(code) {
 // GET /api/rooms/:code — room details
 app.get('/api/rooms/:code', async (req, res) => {
     const room = await peekRoom(req.params.code);
-    if (!room) return res.status(404).json({ error: 'Room not found' });
+    res.setHeader('Cache-Control', 'no-store');
+    if (!room || room.isPrivate) return res.status(404).json({ error: 'Room not found' });
     res.json({
         code: room.code,
         name: room.name,

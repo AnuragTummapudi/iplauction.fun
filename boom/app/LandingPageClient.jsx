@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import CircularGallery from './components/CircularGallery';
 import Stack from './components/Stack';
 import BrandLink from './components/BrandLink';
+import { coreFaqs, slugify } from './lib/seo';
 import ALL_PLAYERS from './data/Players.json';
 import { getBackendUrl } from './lib/backendUrl';
 import './landing.css';
@@ -85,7 +86,7 @@ function formatMatchMeta(startAt) {
 }
 
 const TICKER_ITEMS = [
-  '204 PLAYERS IN THE POOL', '10 FRANCHISES PER GAME', 'LIVE MULTIPLAYER BIDDING',
+  `${ALL_PLAYERS.length} PLAYER PROFILES`, '10 FRANCHISES PER GAME', 'LIVE MULTIPLAYER BIDDING',
   'REAL-TIME PURSE TRACKER', 'BUILD YOUR DREAM SQUAD', 'OUTSMART YOUR RIVALS',
   'FREE TO PLAY', 'IPL AUCTION',
 ];
@@ -360,7 +361,7 @@ export default function LandingPage() {
 
           <p className="l-hero-subtext">
             Build your franchise in fast live auctions with private room codes, real-time bidding, and smart purse strategy.<br />
-            10 franchises. 520+ players. Multiplayer rooms that feel like draft night.
+            Choose from {TEAMS.length} franchises and browse {ALL_PLAYERS.length} player profiles.
           </p>
 
           <p className="l-hero-keywords">
@@ -380,8 +381,8 @@ export default function LandingPage() {
                 <span className="l-stat-name">PURSE</span>
               </div>
               <div className="l-stat-item">
-                <span className="l-stat-val">520+</span>
-                <span className="l-stat-name">PLAYERS</span>
+                <span className="l-stat-val">{ALL_PLAYERS.length}</span>
+                <span className="l-stat-name">PLAYER PROFILES</span>
               </div>
             </div>
           </div>
@@ -615,7 +616,7 @@ export default function LandingPage() {
           <span>Why Use This Simulator</span>
           <h2>Designed for IPL auction practice, strategy, and multiplayer fun</h2>
           <p>
-            IPL Auction Simulator helps you test bidding plans before a fantasy league, learn purse management,
+            iplauction.fun helps you test bidding plans before a fantasy league, learn purse management,
             and play an IPL auction online with friends without spreadsheets or manual timers.
           </p>
         </div>
@@ -641,10 +642,11 @@ export default function LandingPage() {
         <p className="l-teams-label">This Season&apos;s Franchises</p>
         <div className="l-teams-grid">
           {TEAMS.map(t => (
-            <div
+            <Link
               key={t.id}
               className="l-team-badge"
-              onClick={() => router.push(`/teams?team=${encodeURIComponent(t.id)}`)}
+              prefetch={false}
+              href={`/teams/${slugify(t.name)}`}
               title={t.name}
               style={{ borderColor: '#1c1c1c', background: `${t.color}08` }}
             >
@@ -655,9 +657,16 @@ export default function LandingPage() {
                 height={70}
                 style={{ width: '70px', height: '70px', objectFit: 'contain', display: 'block' }}
               />
-            </div>
+            </Link>
           ))}
         </div>
+      </section>
+
+      <section className="l-seo-section l-questions">
+        <h2>Before your first auction</h2>
+        {coreFaqs.map(({ question, answer }) => (
+          <details key={question}><summary>{question}</summary><p>{answer}</p></details>
+        ))}
       </section>
 
       {/* FOOTER */}
@@ -675,18 +684,24 @@ export default function LandingPage() {
                 { label: 'Teams', href: '/teams' },
                 { label: 'Support', href: '/support' },
                 { label: 'IPL Auction Simulator', href: '/ipl-auction-simulator' },
-                { label: 'Mock IPL Auction', href: '/mock-ipl-auction' },
+                { label: 'Play with friends', href: '/ipl-auction-with-friends' },
+                { label: 'Game rules', href: '/ipl-auction-rules' },
+                { label: 'Purse calculator', href: '/ipl-auction-purse-calculator' },
+                { label: 'Team builder', href: '/ipl-team-builder' },
+                { label: 'Community stats', href: '/auction-insights' },
+                { label: 'About', href: '/about' },
+                { label: 'FAQ', href: '/faq' },
                 { label: 'Live Rooms', href: '/room?action=browse' },
               ].map((link) => (
-                <Link key={link.label} href={link.href} className="l-footer-link">{link.label}</Link>
+                <Link key={link.label} prefetch={false} href={link.href} className="l-footer-link">{link.label}</Link>
               ))}
             </div>
           </div>
           <div className="l-footer-bottom" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', textAlign: 'center' }}>
-            <span>© 2026 IPL AUCTION ONLINE. FREE TO PLAY. BUILT FOR THE GAME.</span>
+            <span>© 2026 iplauction.fun</span>
 
             <div style={{ fontSize: '10px', color: '#888', letterSpacing: '1px', lineHeight: '1.6', maxWidth: '600px', marginTop: '4px' }}>
-              IPL Auction Online is a fan-made simulator and is not affiliated with the BCCI, IPL, or any official franchise.
+              iplauction.fun is a fan-made simulator and is not affiliated with the BCCI, IPL, or any official franchise.
               Data and player information are attributed to <a href="https://www.iplt20.com" target="_blank" rel="noreferrer" style={{ color: '#E8603C', textDecoration: 'none' }}>iplt20.com</a> & <a href="https://cricapi.com" target="_blank" rel="noreferrer" style={{ color: '#E8603C', textDecoration: 'none' }}>CricAPI</a>.
             </div>
 

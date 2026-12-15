@@ -1,3 +1,5 @@
+import players from '../../data/Players.json';
+import Builder from './Builder';
 import '../seo.css';
 import SeoLandingPage from '../SeoLandingPage';
 import { seoPages } from '../seo-pages';
@@ -15,5 +17,5 @@ export const metadata = createMetadata({
 });
 
 export default function Page() {
-  return <SeoLandingPage page={page} />;
+  return <SeoLandingPage page={page}><Builder players={players.map(({name, role, country, base_price}) => ({name, role, country, base_price}))} /></SeoLandingPage>;
 }

@@ -2,8 +2,8 @@ import { SITE_URL } from './lib/seo';
 
 export default function manifest() {
   return {
-    name: 'IPL Auction Simulator',
-    short_name: 'IPL Auction',
+    name: 'iplauction.fun',
+    short_name: 'iplauction.fun',
     description: 'Play a free IPL auction simulator online with friends.',
     start_url: '/',
     scope: '/',

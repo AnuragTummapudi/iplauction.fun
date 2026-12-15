@@ -27,6 +27,7 @@ export default function JoinPage() {
     emit("join-room", { code, playerName: name.trim(), playerId, preferredRole }, (res) => {
       setLoading(false);
       if (res.ok) {
+        window.gtag?.('event', 'room_joined');
         if (typeof window !== 'undefined') {
           localStorage.setItem("ipl_player_name", name.trim());
           if (res.roomStatus === "finished") {
