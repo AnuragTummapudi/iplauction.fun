@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, Suspense, useCallback, useMemo, memo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useGame } from '../GameContext';
+import { useGame, getAuctionSizes } from '../GameContext';
 import AppDialog from '../components/AppDialog';
 import BrandLink from '../components/BrandLink';
 import { getBackendUrl } from '../lib/backendUrl';
@@ -31,20 +31,21 @@ const TEAMS = [
 
 const TEAM_LOGOS = Object.fromEntries(TEAMS.map((team) => [team.id, `/assets/${team.id}.png`]));
 
+const sizes = getAuctionSizes();
 const MODE_OPTIONS = [
   {
     id: 'mega',
     accentColor: GOLD,
     title: 'MEGA',
     eyebrow: null,
-    sub: '500+ players',
+    sub: `${sizes.mega} players`,
   },
   {
     id: 'mini',
     accentColor: GREEN,
     title: 'MINI',
     eyebrow: null,
-    sub: '200 players',
+    sub: `${sizes.mini} players`,
   },
 ];
 
@@ -2189,14 +2190,14 @@ function RoomContent() {
                         onSelect={() => { setAMode('mega'); setSquadLimit(15); setPurse(DEFAULT_PURSE); }}
                         accentColor={GOLD}
                         title="MEGA"
-                        sub="500+ players · Full season"
+                        sub={`${sizes.mega} players · Full season`}
                       />
                       <ToggleCard
                         selected={aMode === 'mini'}
                         onSelect={() => { setAMode('mini'); setSquadLimit(15); setPurse(DEFAULT_PURSE); }}
                         accentColor={CYAN}
                         title="MINI"
-                        sub="~200 players · Fast format"
+                        sub={`${sizes.mini} players · Fast format`}
                       />
                     </div>
                     <label className="rp-label" style={{ marginTop: 16 }}>Squad Limit</label>

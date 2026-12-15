@@ -5,8 +5,8 @@ import { SUPPORT_URL } from '../components/ChaiSupport';
 import { breadcrumbSchema, createMetadata } from '../lib/seo';
 
 export const metadata = createMetadata({
-  title: 'Support IPL Auction Simulator',
-  description: 'Support IPL Auction Simulator to help cover server costs and keep the multiplayer auction experience fast, ad-light, and free to use.',
+  title: 'Support iplauction.fun',
+  description: 'Support iplauction.fun to help cover server costs and keep the multiplayer auction experience fast, ad-light, and free to use.',
   path: '/support',
   keywords: ['support ipl auction simulator', 'donate server costs', 'buy me a chai'],
 });
@@ -62,7 +62,7 @@ export default function SupportPage() {
                 HELP KEEP IPL AUCTION SIMULATOR FAST, FREE, AND ALIVE
               </h1>
               <p style={{ marginTop: 18, color: '#d1d5db', fontSize: '1.08rem', lineHeight: 1.9, maxWidth: 760 }}>
-                IPL Auction Simulator is built as a passion project for cricket fans who want a smooth multiplayer auction experience without annoying blockers.
+                iplauction.fun is built as a passion project for cricket fans who want a smooth multiplayer auction experience without annoying blockers.
                 There is no login requirement, no paywall, and no heavy ad-first experience. The goal is simple: open the site, create a room, invite friends, and play without friction.
               </p>
               <p style={{ marginTop: 14, color: '#d1d5db', fontSize: '1.05rem', lineHeight: 1.9, maxWidth: 760 }}>

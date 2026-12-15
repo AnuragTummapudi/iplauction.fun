@@ -114,7 +114,7 @@ const GALLERY_ITEMS = MARQUEE_NAMES.map((name) => {
   return {
     image: getGalleryImage(name, p),
     text: name,
-    alt: `${p?.name || name} player card in IPL Auction Online`,
+    alt: `${p?.name || name} player card in iplauction.fun`,
   };
 });
 

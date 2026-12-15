@@ -51,6 +51,15 @@ function buildMiniPlayers() {
   return pool;
 }
 
+export function getAuctionSizes() {
+  const sets = getMegaSetsForAuction();
+  return {
+    mega: sets.reduce((total, set) => total + set.players.length, 0),
+    sets: sets.length,
+    mini: buildMiniPlayers().length,
+  };
+}
+
 export function buildQueue(mode) {
   if (mode === "mini") {
     const miniPool = buildMiniPlayers();

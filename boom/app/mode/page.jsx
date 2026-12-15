@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useGame } from '../GameContext';
+import { useGame, getAuctionSizes } from '../GameContext';
+
+const sizes = getAuctionSizes();
 
 const GOLD = '#E8603C';
 const BG   = '#080808';
@@ -12,7 +14,7 @@ const modes = [
     id: 'mega',
     label: 'MEGA AUCTION',
     tag: 'FULL EXPERIENCE',
-    subtitle: '500+ Players · 40+ Sets · All Franchises',
+    subtitle: `${sizes.mega} Players · ${sizes.sets} Sets · All Franchises`,
     desc: 'The complete IPL Mega Auction. Every set, every player, every franchise fighting for the ultimate squad.',
     icon: (
       <svg viewBox="0 0 48 48" width="48" height="48" fill="none">
@@ -20,7 +22,7 @@ const modes = [
         <path d="M24 8 L26 21 L38 24 L26 27 L24 40 L22 27 L10 24 L22 21 Z" fill={GOLD} />
       </svg>
     ),
-    stats: [{ val: '500+', label: 'PLAYERS' }, { val: '10', label: 'TEAMS' }, { val: '40+', label: 'SETS' }, { val: '₹120CR', label: 'PURSE' }],
+    stats: [{ val: sizes.mega, label: 'PLAYERS' }, { val: '10', label: 'TEAMS' }, { val: sizes.sets, label: 'SETS' }, { val: '₹120CR', label: 'PURSE' }],
     accentColor: GOLD,
     glowColor: 'rgba(232, 96, 60,0.10)',
   },
@@ -28,7 +30,7 @@ const modes = [
     id: 'mini',
     label: 'MINI AUCTION',
     tag: 'QUICK GAME',
-    subtitle: '200 Players · Top Picks · Random Sets',
+    subtitle: `${sizes.mini} Players · Top Picks · Random Sets`,
     desc: 'Jump straight in. Top players from every category, shuffled and ready. Fast, brutal, fair.',
     icon: (
       <svg viewBox="0 0 48 48" width="48" height="48" fill="none">
@@ -36,7 +38,7 @@ const modes = [
         <polygon points="24,13 27.5,22 37,22 29.5,28 32,37 24,31 16,37 18.5,28 11,22 20.5,22" fill="#22D3EE" />
       </svg>
     ),
-    stats: [{ val: '200', label: 'PLAYERS' }, { val: '10', label: 'TEAMS' }, { val: 'RAND', label: 'SETS' }, { val: '₹120CR', label: 'PURSE' }],
+    stats: [{ val: sizes.mini, label: 'PLAYERS' }, { val: '10', label: 'TEAMS' }, { val: 'RAND', label: 'SETS' }, { val: '₹120CR', label: 'PURSE' }],
     accentColor: '#22D3EE',
     glowColor: 'rgba(34,211,238,0.08)',
   },

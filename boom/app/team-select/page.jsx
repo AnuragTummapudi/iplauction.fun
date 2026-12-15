@@ -5,7 +5,9 @@ import { Suspense } from 'react';
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { TEAMS, GOLD, BG, CARD, BORDER } from '../../src/MultiScreens';
-import { useGame } from '../GameContext';
+import { useGame, getAuctionSizes } from '../GameContext';
+
+const sizes = getAuctionSizes();
 
 export default function TeamSelectPage() {
   return (
@@ -26,7 +28,7 @@ function TeamSelectContent() {
       <style>{`.ts-title{font-size:clamp(26px,4vw,46px)!important}.ts-grid{grid-template-columns:repeat(5,1fr)!important}@media(max-width:1000px){.ts-grid{grid-template-columns:repeat(3,1fr)!important}}@media(max-width:600px){.ts-grid{grid-template-columns:repeat(2,1fr)!important}}`}</style>
       <div style={{ textAlign: "center", marginBottom: 38 }}>
         <div className="ts-title" style={{ fontFamily: "var(--font-main), sans-serif", fontSize: 46, letterSpacing: 8, color: GOLD }}>CHOOSE YOUR FRANCHISE</div>
-        <div style={{ color: "#444", fontSize: 13, letterSpacing: 3, marginTop: 6 }}>{mode === "MINI" ? "MINI AUCTION — 200 PLAYERS" : "MEGA AUCTION — 500+ PLAYERS"}</div>
+        <div style={{ color: "#444", fontSize: 13, letterSpacing: 3, marginTop: 6 }}>{mode === "MINI" ? `MINI AUCTION — ${sizes.mini} PLAYERS` : `MEGA AUCTION — ${sizes.mega} PLAYERS`}</div>
       </div>
       <div className="ts-grid" style={{ display: "grid", gridTemplateColumns: "repeat(5,1fr)", gap: 14, maxWidth: 880, margin: "0 auto" }}>
         {TEAMS.map(t => (

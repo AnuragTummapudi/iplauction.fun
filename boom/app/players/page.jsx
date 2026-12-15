@@ -191,7 +191,7 @@ export default function PlayersPage() {
           )}
         <div style={{ marginTop: '48px', padding: '24px 0', textAlign: 'center', borderTop: '1px solid #111' }}>
           <div style={{ fontSize: '10px', color: '#444', letterSpacing: '1px', lineHeight: '1.6', maxWidth: '700px', margin: '0 auto' }}>
-            IPL Auction Online is a fan-made simulator for educational purposes. 
+            iplauction.fun is a fan-made simulator for educational purposes.
             Player information and data are attributed to <a href="https://www.iplt20.com" target="_blank" rel="noreferrer" style={{ color: '#E8603C', textDecoration: 'none' }}>iplt20.com</a> & <a href="https://cricapi.com" target="_blank" rel="noreferrer" style={{ color: '#E8603C', textDecoration: 'none' }}>CricAPI</a>.
           </div>
         </div>

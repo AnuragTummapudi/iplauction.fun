@@ -6,8 +6,8 @@ const GOLD = '#E8603C';
 const CYAN = '#22D3EE';
 
 export const metadata = {
-  title: '404 | IPL Auction Online',
-  description: 'The page you requested was not found. Head back into IPL Auction Online and jump into a room.',
+  title: '404 | iplauction.fun',
+  description: 'The page you requested was not found. Head back into iplauction.fun and jump into a room.',
   robots: {
     index: false,
     follow: false,
@@ -62,7 +62,7 @@ export default function NotFound() {
           </div>
 
           <div style={{ marginTop: 28, paddingTop: 18, borderTop: '1px solid #1b2230', color: '#5b6472', fontSize: 11, letterSpacing: 2 }}>
-            IPL AUCTION ONLINE
+            iplauction.fun
           </div>
         </div>
       </div>

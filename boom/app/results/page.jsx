@@ -574,7 +574,7 @@ function Results({ gs, myTeamId: mti, onRestart, mode, isArchived = false, archi
 
       <div style={{ padding: '0 40px 40px', textAlign: 'center' }}>
         <div style={{ fontSize: '10px', color: '#333', letterSpacing: '1px', maxWidth: '600px', margin: '0 auto', lineHeight: '1.6' }}>
-          IPL Auction Online is a fan-made simulator. 
+          iplauction.fun is a fan-made simulator.
           Data and ratings are attributed to <a href="https://www.iplt20.com" target="_blank" rel="noreferrer" style={{ color: GOLD, textDecoration: 'none' }}>iplt20.com</a> & <a href="https://cricapi.com" target="_blank" rel="noreferrer" style={{ color: GOLD, textDecoration: 'none' }}>CricAPI</a>.
         </div>
       </div>

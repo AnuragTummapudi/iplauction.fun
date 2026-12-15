@@ -38,11 +38,11 @@ const steps = [
 ];
 
 const rules = [
-  'Each franchise starts with a fixed purse of ₹120 Cr.',
+  'Standard rooms start at ₹120 Cr per team. Hosts can select ₹150 Cr for a 25-player squad.',
   'A player is sold to the highest bidder when the timer expires.',
   'The host can start a multiplayer auction with 1 active player, but the app shows a warning until more bidders join.',
   'Spectators can watch the auction but do not bid and do not count toward start requirements.',
-  'Player ratings are intentionally hidden during the live auction to make bidding more strategic and realistic.',
+  'The host controls whether player ratings appear during bidding.',
   'Ratings are revealed later in Results and Leaderboard views.',
 ];
 
@@ -60,7 +60,7 @@ const modes = [
 const scoringPoints = [
   {
     title: 'Player rating system',
-    body: 'Every player has a hidden internal rating out of 100. These ratings are used after the auction for squad analysis, final results, and leaderboard ranking.',
+    body: 'Every player has an internal rating out of 100. These ratings are used after the auction for squad analysis, final results, and leaderboard ranking.',
   },
   {
     title: 'Total score',
@@ -105,12 +105,12 @@ const strategyTips = [
 
 const faqs = [
   {
-    q: 'How do points work in IPL Auction Online?',
+    q: 'How do points work on iplauction.fun?',
     a: 'Each player has an internal rating out of 100. After the auction, the game uses those ratings to score your final Playing XI. Team totals and averages appear in results and leaderboard views.',
   },
   {
     q: 'Are ratings visible during the auction?',
-    a: 'No. Ratings are hidden during live bidding to make the auction more strategic and realistic. They are shown after the auction in the results experience.',
+    a: 'The host can show or hide ratings during the auction. You can see them again in the results.',
   },
   {
     q: 'How many players are needed to start a multiplayer room?',
@@ -413,7 +413,7 @@ export default function HowToPlayClient({ faqSchemaJson }) {
           <SectionKicker>Complete Guide</SectionKicker>
           <h1 className="htp-title">HOW TO PLAY IPL AUCTION ONLINE</h1>
           <p className="htp-subtitle">
-            Learn how the IPL auction game works from room setup to final leaderboard scoring. This IPL Auction Online guide covers
+            Learn how the IPL auction game works from room setup to final leaderboard scoring. This iplauction.fun guide covers
             auction rules, bidding strategy, purse management, franchise selection, Mega Auction vs Mini Auction formats,
             hidden player ratings, results breakdown, and multiplayer cricket auction tactics in one place.
           </p>

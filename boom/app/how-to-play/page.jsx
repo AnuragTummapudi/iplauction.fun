@@ -25,12 +25,12 @@ export const metadata = createMetadata({
 
 const faqs = [
   {
-    q: 'How do points work in IPL Auction Online?',
+    q: 'How do points work on iplauction.fun?',
     a: 'Each player has an internal rating out of 100. After the auction, the game uses those ratings to score your final Playing XI. Team totals and averages appear in results and leaderboard views.',
   },
   {
     q: 'Are ratings visible during the auction?',
-    a: 'No. Ratings are hidden during live bidding to make the auction more strategic and realistic. They are shown after the auction in the results experience.',
+    a: 'The host can show or hide ratings during the auction. You can see them again in the results.',
   },
   {
     q: 'How many players are needed to start a multiplayer room?',
