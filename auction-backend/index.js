@@ -1264,8 +1264,8 @@ io.on('connection', (socket) => {
         socket.join('watch:' + watchId);
         socket.emit('private-state', watchState(room));
     });
-    socket.on('unwatch-private', ({ watchId } = {}) => {
-        if (watching && watching === watchId) {
+    socket.on('unwatch-private', payload => {
+        if (watching && watching === payload?.watchId) {
             socket.leave('watch:' + watching);
             watching = null;
         }

@@ -169,6 +169,9 @@ test('private rooms are watch-only while live and expose no invite or manager de
     assert.equal((await viewer.emitWithAck('select-team', { teamId: 'CSK' })).ok, false);
     assert.equal((await viewer.emitWithAck('place-bid', {})).ok, false);
     assert.equal((await viewer.emitWithAck('join-room', { code: watchId, playerId: 'viewer' })).ok, false);
+    // An empty or stale cleanup message must not interrupt the current stream.
+    viewer.emit('unwatch-private', null);
+    viewer.emit('unwatch-private', { watchId: 'another-room' });
     const update = once(viewer, 'private-state');
     assert.ok((await host.emitWithAck('place-bid', {})).ok);
     const [bid] = await update;
