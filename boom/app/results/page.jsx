@@ -7,7 +7,7 @@ import BrandLink from '../components/BrandLink';
 import { SUPPORT_URL } from '../components/ChaiSupport';
 import { TEAMS, ROLE_C, ROLE_L, ROLE_EMOJI, GOLD, BG, CARD, BORDER } from '../../src/MultiScreens';
 import { calculateLeaderboard, selectPlayingXI, getPlayerRating } from '../data/playerRatings';
-import ALL_PLAYERS from '../data/Players.json';
+import { getPlayerPhoto } from '../data/playerRatings';
 import { getBackendUrl } from '../lib/backendUrl';
 
 // ── Medal helpers ──────────────────────────────────────────────────────────
@@ -726,8 +726,7 @@ function SquadTab({ gs, mti, mode, teams, activeId, setActiveId, team, displayLi
                 const pName = p.name || p;
                 const normalizedRole = normalizeRole(p?.role);
                 const rating = getPlayerRating(pName, mode);
-                const pRec = ALL_PLAYERS.find((ap) => ap.name === pName);
-                const photoUrl = pRec?.photo_url;
+                const photoUrl = getPlayerPhoto(pName);
                 return (
                   <div key={i} className="res-player-row">
                     <div className="res-player-index">{String(i + 1).padStart(2, '0')}</div>

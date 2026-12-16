@@ -1,16 +1,7 @@
 'use client';
 
-import ALL_PLAYERS from "../app/data/Players.json";
+import { getPlayerPhoto } from "../app/data/playerRatings";
 import { GOLD, CYAN, BG, CARD, BORDER, ROLE_C, ROLE_L } from "./MultiScreens";
-
-const PLAYER_PHOTOS = ALL_PLAYERS.reduce((acc, player) => {
-    acc[player.name.toLowerCase()] = player.photo_url || player.image_url || null;
-    return acc;
-}, {});
-
-function getPlayerPhoto(name) {
-    return PLAYER_PHOTOS[(name || '').toLowerCase()] || null;
-}
 
 export function SquadModal({ isOpen, onClose, squads, myTeamId, TEAMS, maxSquad = 25, maxOverseas = 8 }) {
     if (!isOpen) return null;

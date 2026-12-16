@@ -6,7 +6,7 @@ import { useGame, fmt, nextBid, getOverseasLimitForSquad } from '../GameContext'
 import { TEAMS, ROLE_C, ROLE_L, ROLE_EMOJI, GOLD, BG, CARD, BORDER } from '../../src/MultiScreens';
 import { StatsModal } from '../../src/StatsModal';
 import { SquadModal } from '../../src/SquadModal';
-import { getPlayerRating, getPlayerRecord, selectPlayingXI } from '../data/playerRatings';
+import { getPlayerRating, getPlayerPhoto, getPlayerRecord, selectPlayingXI } from '../data/playerRatings';
 import AppDialog from '../components/AppDialog';
 import { SUPPORT_URL } from '../components/ChaiSupport';
 import { isAudioMuted, setAudioMuted } from '../../src/useSocket';
@@ -18,11 +18,6 @@ const RIVALS_MAX_OVERSEAS = 5;
 const MAX_PLAYING_XI_OVERSEAS = 4;
 const DEFAULT_PURSE = 120;
 const WHATSAPP_COMMUNITY_URL = 'https://whatsapp.com/channel/0029VbCeqwJ90x2z9PRli10E';
-
-function getPlayerPhoto(name) {
-  const record = getPlayerRecord(name);
-  return record?.photo_url || record?.image_url || null;
-}
 
 function isResolvedOverseasPlayer(player) {
   const record = getPlayerRecord(player?.name);
@@ -564,7 +559,7 @@ function AuctionContent() {
   const player      = gs.playerQueue[gs.currentIdx];
   const livePlayerRating = getPlayerRating(player.name, currentMode);
   const pRecord     = getPlayerRecord(player.name);
-  const photoUrl    = pRecord?.photo_url || null;
+  const photoUrl    = getPlayerPhoto(player.name);
   const stats       = pRecord?.stats || {};
 
   const rivalsMatch = gs?.rivalsMatch || null;

@@ -3,6 +3,7 @@
 // Based on: IPL 2025 performance, auction prices, current form,
 // expert rankings, and IPL 2026 pre-season analysis
 // 
+import MINI_PHOTOS from './mini2027Photos.json';
 import ALL_PLAYERS from './Players.json';
 import MINI_2027_RATINGS from './mini2027Ratings.json';
 
@@ -282,6 +283,13 @@ export function getPlayerRating(playerName, mode = 'mini') {
   }
 
   return 50;
+}
+
+const photoLinks = new Map(Object.entries(MINI_PHOTOS).map(([name, url]) => [normalizePlayerName(name), url]));
+
+export function getPlayerPhoto(name) {
+  const record = getPlayerRecord(name);
+  return record?.photo_url || record?.image_url || photoLinks.get(normalizePlayerName(name)) || null;
 }
 
 export function getPlayerRecord(playerName) {
