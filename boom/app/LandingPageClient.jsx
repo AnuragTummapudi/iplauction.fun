@@ -10,6 +10,7 @@ import BrandLink from './components/BrandLink';
 import { coreFaqs, slugify } from './lib/seo';
 import ALL_PLAYERS from './data/Players.json';
 import { getBackendUrl } from './lib/backendUrl';
+import HeroCricket from './components/HeroCricket';
 import MiniLaunch, { miniHref } from './components/MiniLaunch';
 import './landing.css';
 
@@ -207,7 +208,9 @@ function PlayerCard({ name, role, path }) {
 
 function HeroStackCard({ player }) {
   const record = PLAYER_LOOKUP[player.name];
-  const photoUrl = record?.photo_url || record?.image_url || '/assets/Kohli.avif';
+  const [photoFailed, setPhotoFailed] = useState(false);
+  const photoUrl = record?.photo_url || record?.image_url;
+  const teamLogo = player.name !== 'Virat Kohli' && (photoFailed || !photoUrl);
 
   return (
     <div className="l-hero-stack-card">
@@ -220,8 +223,10 @@ function HeroStackCard({ player }) {
       </div>
       <div className="l-hero-stack-image-wrap">
         <img
-          src={photoUrl}
-          alt={`${player.name} IPL player headshot`}
+          src={teamLogo ? `/assets/${record.ipl_team_code}.png` : photoFailed || !photoUrl ? '/assets/Kohli.avif' : photoUrl}
+          alt={teamLogo ? `${record.ipl_team_code} logo` : `${player.name} IPL player headshot`}
+          onError={() => setPhotoFailed(true)}
+          style={teamLogo ? { padding: '12%', objectPosition: 'center' } : undefined}
           className="l-hero-stack-image"
           loading="eager"
         />
@@ -360,59 +365,7 @@ export default function LandingPage() {
       <section className="l-hero">
         {/* Left */}
         <div className="l-hero-left">
-          <span className="l-hero-eyebrow">Live Cricket Auction Simulator</span>
-
-          <h1 className="l-hero-h1">
-            IPL AUCTION<br />
-            <span className="l-hero-h1-gold">ONLINE GAME</span>
-            <span className="l-cursor blink" />
-          </h1>
-
-          <p className="l-hero-subtext">
-            Build your franchise in fast live auctions with private room codes, real-time bidding, and smart purse strategy.<br />
-            Choose from {TEAMS.length} franchises and browse {ALL_PLAYERS.length} player profiles.
-          </p>
-
-          <p className="l-hero-keywords">
-            Create a room, challenge friends, chase value picks, and assemble your dream IPL squad in one place.
-          </p>
-
-          {/* Static Game Stats - Refined */}
-          <div className="l-stats-refined">
-            <span className="l-stats-label">AT A GLANCE</span>
-            <div className="l-stats-grid">
-              <div className="l-stat-item">
-                <span className="l-stat-val">10</span>
-                <span className="l-stat-name">FRANCHISES</span>
-              </div>
-              <div className="l-stat-item">
-                <span className="l-stat-val">120CR</span>
-                <span className="l-stat-name">PURSE</span>
-              </div>
-              <div className="l-stat-item">
-                <span className="l-stat-val">{ALL_PLAYERS.length}</span>
-                <span className="l-stat-name">PLAYER PROFILES</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="l-ctas">
-            <button className="l-btn-primary" onClick={() => router.push('/room?action=create')}>Play Now — Free</button>
-            <button className="l-btn-secondary" onClick={() => router.push('/room?action=browse')}>
-              Live Auction Rooms
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 12h14M12 5l7 7-7 7" />
-              </svg>
-            </button>
-            <button className="l-btn-secondary" onClick={() => router.push('/room?action=join-code')}>
-              Join a Room
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M5 12h14M12 5l7 7-7 7" />
-              </svg>
-            </button>
-          </div>
+          <HeroCricket />
         </div>
 
         {/* Right – Hero Stack */}

@@ -823,7 +823,7 @@ function LeaderboardTab({ gs, mode, mti, teams, isRivals, getTeamLabel }) {
       <div style={{ background: '#0a0d15', border: `1px solid ${BORDER}`, borderRadius: 10, padding: '12px 18px', marginBottom: 20, fontSize: 12, color: '#555', letterSpacing: 1, lineHeight: 1.8 }}>
         <span style={{ color: GOLD, fontWeight: 700 }}>HOW SCORES ARE CALCULATED</span>
         <br />
-        Each team's <strong style={{ color: '#aaa' }}>Playing XI</strong> is evaluated: {mode === 'mini2027' ? 'Players awaiting a rating use the default score of 50/100.' : 'Each player has a pre-set rating out of 100.'}
+        Each player in the <strong style={{ color: '#aaa' }}>Playing XI</strong> has a rating out of 100.{' '}
         The <strong style={{ color: '#aaa' }}>Total Score</strong> is the sum of all 11 player ratings. The <strong style={{ color: '#aaa' }}>Average Score</strong> is Total ÷ XI size.
         {['mini', 'mini2027'].includes(mode?.toLowerCase()) ? (
           <span style={{ color: '#777' }}>Minimum criteria: full configured squad size, 2 Batters, 2 Bowlers, 1 Wicketkeeper. Teams failing this are <span style={{ color: '#ef4444' }}>DISQUALIFIED</span>.</span>

@@ -4,6 +4,7 @@
 // expert rankings, and IPL 2026 pre-season analysis
 // 
 import ALL_PLAYERS from './Players.json';
+import MINI_2027_RATINGS from './mini2027Ratings.json';
 
 function normalizePlayerName(name) {
   return String(name || '')
@@ -266,6 +267,9 @@ export function getPlayerRating(playerName, mode = 'mini') {
   const R = ratingMode === 'mega' ? MEGA_PLAYER_RATINGS : PLAYER_RATINGS;
   const candidates = getPlayerNameCandidates(playerName);
   if (ratingMode === 'mini2027') {
+    // Estimates supplied for players missing from both existing rating tables.
+    const estimate = MINI_2027_RATINGS[candidates[0]];
+    if (Number.isFinite(estimate)) return estimate;
     candidates.push(...(MINI_2027_ALIASES[normalizePlayerName(playerName)] || []));
   }
   for (const candidate of candidates) {
