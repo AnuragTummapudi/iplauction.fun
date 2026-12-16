@@ -1,4 +1,5 @@
 // Run with node --test auction-backend/rooms.test.mjs after installing both apps.
+import { buildMini2027Queue, MINI_2027_SETS } from '../boom/app/data/mini2027.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -9,7 +10,22 @@ import { setTimeout as delay } from 'node:timers/promises';
 
 const { io } = createRequire(new URL('../boom/package.json', import.meta.url))('socket.io-client');
 
-test('live directory, outage, reconnect, compact bids and cold restore', { timeout: 15000 }, async t => {
+test('2027 list preserves published sets, prices and overseas markers', () => {
+    const queue = buildMini2027Queue();
+    assert.equal(MINI_2027_SETS.length, 40);
+    assert.equal(queue.length, 296);
+    assert.equal(new Set(queue.map(p => p.name)).size, 296);
+    assert.equal(queue.filter(p => p.overseas).length, 82);
+    assert.equal(queue[0].name, 'Mayank Agarwal');
+    assert.equal(queue[0].base, 0.75);
+    assert.equal(queue[1].base, 2);
+    assert.equal(queue[1].overseas, true);
+    assert.match(queue[5].setName, /^Set 2 \/ AL1/);
+    assert.equal(queue.at(-1).name, 'Pavan Rathnayake');
+    assert.ok(queue.every((p, i) => p.id === i && p.base > 0 && p.base <= 2));
+});
+
+async function setup(t) {
     const db = new Map();
     let offline = true;
     const redis = createServer(async (req, res) => {
@@ -19,6 +35,7 @@ test('live directory, outage, reconnect, compact bids and cold restore', { timeo
         const run = ([cmd, key, value]) => {
             if (offline) return { error: 'test outage' };
             switch (cmd.toLowerCase()) {
+                case 'ping': return { result: 'PONG' };
                 case 'get': return { result: db.has(key) ? Buffer.from(String(db.get(key))).toString('base64') : null };
                 case 'set': db.set(key, value); return { result: 'OK' };
                 case 'smembers': return { result: [] };
@@ -45,6 +62,44 @@ test('live directory, outage, reconnect, compact bids and cold restore', { timeo
         await once(socket, 'connect');
         return socket;
     };
+    return { url, connect, list, db, restoreRedis: () => { offline = false; } };
+}
+
+test('2027 public and private rooms, server queue, multiplayer bids and reconnect', { timeout: 15000 }, async t => {
+    const { connect, list, restoreRedis } = await setup(t);
+    restoreRedis();
+    const host = await connect();
+    const guest = await connect();
+    const hidden = await connect();
+    const classic = await connect();
+    const auctionMode = 'mini2027';
+    const { code } = await host.emitWithAck('create-room', { playerId: 'one', playerName: 'Host', auctionMode });
+    await hidden.emitWithAck('create-room', { playerId: 'two', playerName: 'Private', auctionMode, isPrivate: true });
+    await classic.emitWithAck('create-room', { playerId: 'three', playerName: 'Classic', auctionMode: 'mini' });
+    assert.equal((await list()).totalRooms, 2);
+    const preview = await list('?preview=1&mode=mini2027');
+    assert.deepEqual(preview.active.map(room => room.code), [code]);
+    assert.equal(preview.totalRooms, 1);
+    const join = { code, playerName: 'Guest', playerId: 'four' };
+    assert.equal((await guest.emitWithAck('join-room', join)).auctionMode, auctionMode);
+    assert.ok((await host.emitWithAck('select-team', { teamId: 'MI' })).ok);
+    assert.ok((await guest.emitWithAck('select-team', { teamId: 'CSK' })).ok);
+    const start = once(guest, 'game-started');
+    assert.ok((await host.emitWithAck('start-game', { playerQueue: [{ name: 'Wrong', base: 1 }] })).ok);
+    const [state] = await start;
+    assert.deepEqual(state.playerQueue, buildMini2027Queue());
+    assert.equal(state.currentBid, 0.75);
+    assert.ok((await guest.emitWithAck('place-bid', {})).ok);
+    assert.ok((await host.emitWithAck('place-bid', {})).ok);
+    guest.disconnect();
+    const restored = await (await connect()).emitWithAck('join-room', join);
+    assert.equal(restored.gameState.currentBid, 0.85);
+    assert.equal(restored.gameState.auctionMode, auctionMode);
+    assert.deepEqual(restored.gameState.playerQueue, state.playerQueue);
+});
+
+test('live directory, outage, reconnect, compact bids and cold restore', { timeout: 15000 }, async t => {
+    const { url, connect, list, db, restoreRedis } = await setup(t);
     const host = await connect();
     const identity = { playerId: 'one', playerName: 'One' };
     const { code } = await host.emitWithAck('create-room', identity);
@@ -56,7 +111,7 @@ test('live directory, outage, reconnect, compact bids and cold restore', { timeo
     assert.equal((await list('?preview=1')).totalRooms, 1);
     other.disconnect();
     await delay(100);
-    offline = false;
+    restoreRedis();
     const replacement = await connect();
     const join = { ...identity, code: code.toLowerCase() };
     assert.equal((await replacement.emitWithAck('join-room', join)).code, code);

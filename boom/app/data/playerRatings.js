@@ -14,6 +14,25 @@ function normalizePlayerName(name) {
     .toLowerCase();
 }
 
+const MINI_2027_ALIASES = {
+  'allah mohammad ghazanfar': ['Allah Ghazanfar'],
+  'mahesh theekshana': ['Maheesh Theekshana'],
+  'mujeeb ur rahman': ['Mujeeb Rahman'],
+  'mohammed izhar': ['Mohammad Izhar'],
+  'satyanarayana raju': ['PV.Satyanarayana Raju'],
+  'kumar kartikeya': ['Kumar Kartikeya Singh'],
+  'dan lawrence': ['Daniel Lawrence'],
+  'will sutherland': ['William Sutherland'],
+  'kunal singh rathore': ['Kunal Rathore'],
+  'jhatavdeh subramanyan': ['Jhathavedh Subramanyan'],
+  'km asif': ['K.M Asif'],
+  'hrithik shokeen': ['Hritik Shokeen'],
+  'praveen dubey': ['Pravin Dubey'],
+  'bevon jacobs': ['Bevon-John Jacobs'],
+  'yudhvir singh': ['Yudhvir Charak'],
+  'yash dalal': ['Yashvardhan Dalal'],
+};
+
 const PLAYER_NAME_ALIASES = {
   'digvesh singh': ['Digvesh Rathi'],
   'gurnoor singh brar': ['Gurnoor Brar'],
@@ -246,6 +265,9 @@ export function getPlayerRating(playerName, mode = 'mini') {
   const ratingMode = String(mode || 'mini').toLowerCase();
   const R = ratingMode === 'mega' ? MEGA_PLAYER_RATINGS : PLAYER_RATINGS;
   const candidates = getPlayerNameCandidates(playerName);
+  if (ratingMode === 'mini2027') {
+    candidates.push(...(MINI_2027_ALIASES[normalizePlayerName(playerName)] || []));
+  }
   for (const candidate of candidates) {
     if (R[candidate] !== undefined) return R[candidate];
   }

@@ -34,6 +34,12 @@ const TEAM_LOGOS = Object.fromEntries(TEAMS.map((team) => [team.id, `/assets/${t
 const sizes = getAuctionSizes();
 const MODE_OPTIONS = [
   {
+    id: 'mini2027',
+    title: 'IPL 2027 Mini Auction',
+    accentColor: '#F5C443',
+    sub: `${sizes.mini2027} players · ${sizes.mini2027Sets} sets`,
+  },
+  {
     id: 'mega',
     accentColor: GOLD,
     title: 'MEGA',
@@ -48,6 +54,10 @@ const MODE_OPTIONS = [
     sub: `${sizes.mini} players`,
   },
 ];
+
+function modeTitle(mode) {
+  return MODE_OPTIONS.find(option => option.id === mode)?.title || (mode || 'mega').toUpperCase();
+}
 
 function getPhaseFromAction(action) {
   if (action === 'lobby') return 'lobby';
@@ -274,6 +284,7 @@ const globalStyles = `
   .rp-input.code-input:focus { border-color:${CYAN}; box-shadow:0 0 0 1px ${CYAN} inset; }
 
   /* ── Toggle cards (tactile selection) ── */
+  .rp-toggle-grid:has(> :nth-child(3)) > :first-child { grid-column:1/-1; }
   .rp-toggle-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:6px; }
   @media(max-width:480px) { .rp-toggle-grid { grid-template-columns:1fr; } }
   .rp-toggle-card {
@@ -1000,7 +1011,7 @@ const LobbyChatBox = memo(function LobbyChatBox({ chatLog, emit, roomCode, myNam
   );
 });
 
-function BrowseRooms({ name, setName, nameRef, serverRooms, completedRooms, fetchRooms, loading, error, doJoin, onViewCompleted, liveStats, onBack, onCreate, GOLD }) {
+function BrowseRooms({ mini2027, name, setName, nameRef, serverRooms, completedRooms, fetchRooms, loading, error, doJoin, onViewCompleted, liveStats, onBack, onCreate, GOLD }) {
   const [activeTab, setActiveTab] = useState('waiting'); // Show joinable rooms first!
 
   // Filter logic
@@ -1039,7 +1050,7 @@ function BrowseRooms({ name, setName, nameRef, serverRooms, completedRooms, fetc
             <span style={{ fontSize: 18 }}>←</span> BACK
           </button>
           <div className="rb-title-block">
-            <div className="rb-title" style={{ fontSize: 26, letterSpacing: 2 }}>BROWSING <span style={{ color: GOLD }}>ROOMS</span></div>
+            <div className="rb-title" style={{ fontSize: 26, letterSpacing: 2 }}>{mini2027 ? 'IPL 2027 MINI' : 'BROWSING'} <span style={{ color: GOLD }}>ROOMS</span></div>
             <div className="rb-subtitle" style={{ fontSize: 10, letterSpacing: 2, color: '#444' }}>{liveStats.rooms} PUBLIC LOBBIES ACTIVE</div>
             <div className="rb-subtitle" style={{ fontSize: 10, letterSpacing: 2, color: '#5b6472', marginTop: 4 }}>
               PRIVATE ROOMS REQUIRE A CODE
@@ -1152,7 +1163,7 @@ function BrowseRooms({ name, setName, nameRef, serverRooms, completedRooms, fetc
                         <div className="rb-card-topline">
                           <span className={`rb-status-dot ${isActive ? 'live' : 'waiting'}`} />
                           <div className="rb-room-code" style={{ fontSize: 12, color: GOLD, background: `${GOLD}11`, padding: '2px 8px', borderRadius: 4 }}>{room.code}</div>
-                        <div style={{ fontSize: 9, color: '#444', letterSpacing: 1, textTransform: 'uppercase' }}>{(room.mode || 'MEGA').toUpperCase()}</div>
+                        <div style={{ fontSize: 9, color: '#444', letterSpacing: 1, textTransform: 'uppercase' }}>{modeTitle(room.mode)}</div>
                         {isRivals && <div style={{ fontSize: 9, color: '#f97316', letterSpacing: 1, textTransform: 'uppercase', border: '1px solid #f9731640', background: '#f9731614', padding: '2px 6px', borderRadius: 999 }}>RIVALS</div>}
                         {isCompleted && <div style={{ fontSize: 9, color: '#22c55e', letterSpacing: 1, textTransform: 'uppercase' }}>RESULTS READY</div>}
                         </div>
@@ -1220,6 +1231,7 @@ function RoomContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const action = searchParams.get('action');
+  const mini2027 = searchParams.get('mode')?.toLowerCase() === 'mini2027';
   const rivalsMatchKey = searchParams.get('matchKey');
   const autoFind = searchParams.get('autoFind') === '1';
   const urlRoomCode = searchParams.get('room');
@@ -1241,7 +1253,7 @@ function RoomContent() {
   const [roomsLoading, setRoomsLoading] = useState(false);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [aMode,       setAMode]       = useState('mega');
+  const [aMode,       setAMode]       = useState(mini2027 ? 'mini2027' : 'mega');
   const [squadLimit,  setSquadLimit]  = useState(15);
   const [purse,       setPurse]       = useState(DEFAULT_PURSE);
   const [showPlayerRatings, setShowPlayerRatings] = useState(false);
@@ -1353,6 +1365,10 @@ function RoomContent() {
     return () => window.clearTimeout(timer);
   }, [phase, rivalsFoundRoomCode, router, isSpectator]);
 
+  useEffect(() => {
+    if (phase === 'lobby' && lobbyMode) setAMode(lobbyMode);
+  }, [phase, lobbyMode]);
+
   // ── Auto-focus name input ──
   useEffect(() => {
     if (phase === 'join' || phase === 'join-code' || phase === 'create-form' || phase === 'rivals' || phase === 'rivals-create') nameRef.current?.focus();
@@ -1414,9 +1430,13 @@ function RoomContent() {
     const applyRooms = (data) => {
       if (fetchSeq !== roomsFetchSeqRef.current) return;
       settled = true;
-      setServerRooms(data?.active || []);
-      setCompletedRooms(data?.completed || []);
-      setLiveStats({ rooms: data?.totalRooms || 0, players: data?.totalPlayers || 0 });
+      const filterRooms = (rooms = []) => mini2027 ? rooms.filter(room => room.mode === 'mini2027') : rooms;
+      const active = filterRooms(data?.active);
+      setServerRooms(active);
+      setCompletedRooms(filterRooms(data?.completed));
+      setLiveStats(mini2027 && data?.mode !== 'mini2027'
+        ? { rooms: active.length, players: active.reduce((sum, room) => sum + room.players, 0) }
+        : { rooms: data?.totalRooms || 0, players: data?.totalPlayers || 0 });
       setRoomsLoading(false);
     };
 
@@ -1426,7 +1446,10 @@ function RoomContent() {
       if (!settled && fetchSeq === roomsFetchSeqRef.current) setRoomsLoading(false);
     }, 8000);
 
-    fetch(`${getBackendUrl()}/api/rooms${phase === 'home' ? '?preview=1' : ''}`, { cache: 'no-store', signal: controller.signal })
+    const query = new URLSearchParams();
+    if (phase === 'home') query.set('preview', '1');
+    if (mini2027) query.set('mode', 'mini2027');
+    fetch(`${getBackendUrl()}/api/rooms?${query}`, { cache: 'no-store', signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         window.clearTimeout(timeout);
@@ -1442,7 +1465,7 @@ function RoomContent() {
           applyRooms(data);
         });
       });
-  }, [emit, phase]);
+  }, [emit, phase, mini2027]);
 
   useEffect(() => {
     if (phase === 'home' || phase === 'join') {
@@ -1532,6 +1555,12 @@ function RoomContent() {
       setLobbyPlayers(res.players || []);
       setPlayMode('multi');
       setIsSpectator(false);
+      // During a rolling deploy older servers accept new modes only via the lobby.
+      if (aMode === 'mini2027' && !res.auctionMode) {
+        emit('set-auction-mode', { mode: aMode });
+        if (squadLimit !== 15) emit('set-squad-limit', { squadLimit });
+        if (selectedPurse !== DEFAULT_PURSE) emit('set-purse', { purse: selectedPurse });
+      }
       setLobbyMode(aMode);
       setRoomMeta({
         roomType: res.roomType || 'standard',
@@ -1783,7 +1812,7 @@ function RoomContent() {
   };
 
   const handleStart = () => {
-    if (!aMode) { setError('Select MEGA or MINI first'); return; }
+    if (!aMode) { setError('Select an auction mode first'); return; }
     const activePlayers = lobbyPlayers.filter(p => !p.isSpectator && !p.offline);
     if (activePlayers.length === 0) {
       setDialog({
@@ -1844,7 +1873,7 @@ function RoomContent() {
       {phase !== 'join' && (
         <nav className="rp-nav">
           <button className="rp-back" onClick={() => {
-            if (phase === 'lobby' || phase === 'create-form' || phase === 'rivals-create') setPhase(isRivalsLobby ? 'rivals' : 'home');
+            if (phase === 'lobby' || phase === 'create-form' || phase === 'rivals-create' || (mini2027 && phase === 'join-code')) setPhase(isRivalsLobby ? 'rivals' : 'home');
             else if (phase === 'rivals-searching') setPhase('rivals');
             else if (phase === 'rivals') router.push('/');
             else router.push('/');
@@ -2033,7 +2062,7 @@ function RoomContent() {
         <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', padding:'80px 24px 60px', position:'relative', zIndex:5 }}>
           <div style={{ width:'100%', maxWidth:780, animation:'fadeUp .4s ease both' }}>
             <span className="rp-eyebrow">Multiplayer</span>
-            <h1 className="rp-h1">JOIN THE<br /><span>AUCTION ROOM</span></h1>
+            <h1 className="rp-h1">{mini2027 ? 'IPL 2027' : 'JOIN THE'}<br /><span>{mini2027 ? 'MINI AUCTION' : 'AUCTION ROOM'}</span></h1>
             <div className="rp-live-counter">
               <div className="rp-live-dot" />
               {liveStats.rooms > 0
@@ -2079,8 +2108,9 @@ function RoomContent() {
                     </div>
                     <button className="rp-room-join-btn" onClick={() => {
                       if (!name.trim()) {
-                        setError('Enter your name to join room');
-                        nameRef.current?.focus();
+                        setError('');
+                        setJoinCode(r.code);
+                        setPhase('join-code');
                         return;
                       }
                       doJoin(r.code, 'player');
@@ -2091,7 +2121,7 @@ function RoomContent() {
             )}
 
             {/* Recent rooms */}
-            {recentRooms.length > 0 && (
+            {!mini2027 && recentRooms.length > 0 && (
               <div style={{ marginTop:24 }}>
                 <div style={{ fontFamily:"var(--font-main), sans-serif", fontSize:10, letterSpacing:3, color:'#888', textTransform:'uppercase', marginBottom:10, borderBottom:'1px solid #111', paddingBottom:8 }}>RECENT ROOMS</div>
                 {recentRooms.map((r, i) => (
@@ -2102,8 +2132,9 @@ function RoomContent() {
                     </div>
                     <button className="rp-room-rejoin-btn" onClick={() => {
                       if (!name.trim()) {
-                        setError('Enter your name to join room');
-                        nameRef.current?.focus();
+                        setError('');
+                        setJoinCode(r.code);
+                        setPhase('join-code');
                         return;
                       }
                       doJoin(r.code, 'player');
@@ -2142,7 +2173,7 @@ function RoomContent() {
                   <div className="create-room-summary-grid">
                     {[
                       { label: 'Visibility', value: isPrivate ? 'Private' : 'Public' },
-                      { label: 'Mode', value: String(aMode || 'mega').toUpperCase() },
+                      { label: 'Mode', value: modeTitle(aMode) },
                       { label: 'Squad', value: `${squadLimit} Players` },
                       { label: 'Purse', value: `₹${squadLimit === 25 ? purse : DEFAULT_PURSE} Cr` },
                     ].map((item) => (
@@ -2185,20 +2216,15 @@ function RoomContent() {
                   <>
                     <label className="rp-label">Auction Mode</label>
                     <div className="rp-toggle-grid">
-                      <ToggleCard
-                        selected={aMode === 'mega'}
-                        onSelect={() => { setAMode('mega'); setSquadLimit(15); setPurse(DEFAULT_PURSE); }}
-                        accentColor={GOLD}
-                        title="MEGA"
-                        sub={`${sizes.mega} players · Full season`}
-                      />
-                      <ToggleCard
-                        selected={aMode === 'mini'}
-                        onSelect={() => { setAMode('mini'); setSquadLimit(15); setPurse(DEFAULT_PURSE); }}
-                        accentColor={CYAN}
-                        title="MINI"
-                        sub={`${sizes.mini} players · Fast format`}
-                      />
+                      {MODE_OPTIONS.map(mode => (
+                        <ToggleCard key={mode.id}
+                          selected={aMode === mode.id}
+                          onSelect={() => { setAMode(mode.id); setSquadLimit(15); setPurse(DEFAULT_PURSE); }}
+                          accentColor={mode.accentColor}
+                          title={mode.title}
+                          sub={mode.sub}
+                        />
+                      ))}
                     </div>
                     <label className="rp-label" style={{ marginTop: 16 }}>Squad Limit</label>
                     <div style={{ display:'grid', gridTemplateColumns:'repeat(3, minmax(0, 1fr))', gap:10 }}>
@@ -2270,7 +2296,7 @@ function RoomContent() {
       {phase === 'join-code' && (
         <div style={{ minHeight:'100vh', display:'flex', alignItems:'center', justifyContent:'center', padding:'80px 24px 40px', position:'relative', zIndex:5 }}>
           <div style={{ width:'100%', maxWidth:480, animation:'fadeUp .35s ease both' }}>
-            <span className="rp-eyebrow">Private Room</span>
+            <span className="rp-eyebrow">Join Room</span>
             <h1 className="rp-h1" style={{ fontSize:'clamp(2rem,7vw,3.8rem)', marginBottom:4 }}>JOIN WITH<br /><span>CODE</span></h1>
             
             <label className="rp-label">Your Name</label>
@@ -2309,6 +2335,7 @@ function RoomContent() {
       {/* ══════════ JOIN — Browse Live Auction Rooms ══════════ */}
       {phase === 'join' && (
         <BrowseRooms
+          mini2027={mini2027}
           name={name}
           setName={setName}
           nameRef={nameRef}
@@ -2321,7 +2348,7 @@ function RoomContent() {
           onRequireName={() => setError('Enter your name to join room')}
           onViewCompleted={viewCompletedRoom}
           liveStats={liveStats}
-          onBack={() => router.push('/')}
+          onBack={() => mini2027 ? setPhase('home') : router.push('/')}
           onCreate={() => setPhase('create-form')}
           TEAMS={TEAMS}
           GOLD={GOLD}
@@ -2466,7 +2493,7 @@ function RoomContent() {
                 </>
               ) : (
                 <div style={{ fontFamily:"var(--font-main), sans-serif", fontSize:12, color:'#888', marginBottom:16 }}>
-                  Mode: <span style={{ color: (lobbyMode || aMode) === 'mega' ? GOLD : CYAN }}>{(lobbyMode || aMode || 'mega') === 'mega' ? 'IPL MEGA Auction' : 'IPL MINI Auction'}</span>
+                  Mode: <span style={{ color: (lobbyMode || aMode) === 'mega' ? GOLD : CYAN }}>{modeTitle(lobbyMode || aMode)}</span>
                   <br />
                   Player Ratings: <span style={{ color: showPlayerRatings ? GOLD : '#94A3B8' }}>{showPlayerRatings ? 'Shown during auction' : 'Hidden during auction'}</span>
                   <br />

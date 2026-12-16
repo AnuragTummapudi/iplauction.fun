@@ -11,6 +11,17 @@ const BG   = '#080808';
 
 const modes = [
   {
+    id: 'mini2027',
+    label: 'IPL 2027 MINI AUCTION',
+    tag: '2027 SEASON',
+    subtitle: `${sizes.mini2027} Players · ${sizes.mini2027Sets} Sets`,
+    desc: 'Start with Mayank Agarwal and bid through the 2027 player list in set order.',
+    icon: <img src="/mini-2027.webp" alt="" width="48" height="48" />,
+    stats: [{ val: sizes.mini2027, label: 'PLAYERS' }, { val: '10', label: 'TEAMS' }, { val: sizes.mini2027Sets, label: 'SETS' }, { val: '₹120CR', label: 'PURSE' }],
+    accentColor: '#F5C443',
+    glowColor: 'rgba(245,196,67,0.10)',
+  },
+  {
     id: 'mega',
     label: 'MEGA AUCTION',
     tag: 'FULL EXPERIENCE',
@@ -54,7 +65,7 @@ export default function ModePage() {
     setSelected(id);
     setTimeout(() => {
       setAuctionMode(id);
-      router.push(`/play-mode?mode=${id.toUpperCase()}`);
+      router.push(id === 'mini2027' ? '/room?mode=mini2027' : `/play-mode?mode=${id.toUpperCase()}`);
     }, 300);
   };
 
@@ -115,12 +126,12 @@ export default function ModePage() {
         /* Cards grid */
         .cards-grid {
           display: grid;
-          grid-template-columns: repeat(2, 1fr);
+          grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 16px;
-          width: 100%; max-width: 780px;
+          width: 100%; max-width: 1150px;
           animation: fadeUp .5s ease both;
         }
-        @media (max-width: 640px) {
+        @media (max-width: 960px) {
           .cards-grid { grid-template-columns: 1fr; max-width: 420px; }
         }
 
@@ -249,7 +260,7 @@ export default function ModePage() {
           <span>WANT TO PLAY?</span>
         </h1>
         <p className="mode-sub">
-          Two modes. Same purse. Different pressure.
+          Three modes. Same purse. Different pressure.
         </p>
       </div>
 
@@ -311,7 +322,7 @@ export default function ModePage() {
 
               {/* CTA */}
               <button className="card-cta" style={{ background: m.accentColor }}>
-                {isSel ? 'LOADING…' : `SELECT ${m.id === 'mega' ? 'MEGA' : 'MINI'}`}
+                {isSel ? 'LOADING…' : `SELECT ${m.id === 'mini2027' ? '2027 MINI' : m.id.toUpperCase()}`}
                 {!isSel && (
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="M5 12h14M12 5l7 7-7 7" />

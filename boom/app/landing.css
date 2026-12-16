@@ -1296,3 +1296,5 @@
 .l-questions summary { font-weight: 700; cursor: pointer; }
 .l-questions p { max-width: 66ch; color: #ccc; line-height: 1.65; margin-top: 12px; }
 .l-footer-links { flex-wrap: wrap; justify-content: center; gap: 16px 22px; max-width: 760px; }
+.l-banner a.l-banner-count { padding: 6px 12px; text-decoration: none; background: #f5c443; }
+.l-banner a.l-banner-count:hover { background: #ffe094; }

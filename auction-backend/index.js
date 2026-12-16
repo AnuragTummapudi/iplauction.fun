@@ -1,3 +1,4 @@
+import { buildMini2027Queue } from '../boom/app/data/mini2027.mjs';
 import express from 'express';
 import compression from 'compression';
 import { createServer } from 'http';
@@ -251,6 +252,8 @@ let historyRequest = null;
 let finishedRoomsCache = null;
 const FINISHED_ROOMS_CACHE_MS = 60_000;
 
+const STANDARD_MODES = ['mega', 'mini', 'mini2027'];
+
 function getDefaultSquadLimit(auctionMode) {
     const normalized = String(auctionMode || '').toLowerCase();
     if (normalized === 'rivals') return RIVALS_MAX_SQUAD_SIZE;
@@ -319,7 +322,7 @@ app.get('/', (req, res) => {
 app.get('/api/rooms', async (req, res) => {
     try {
         res.setHeader('Cache-Control', 'no-store');
-        res.json(await getPublicRoomsPayload(req.query.preview === '1'));
+        res.json(await getPublicRoomsPayload(req.query.preview === '1', req.query.mode === 'mini2027' ? 'mini2027' : null));
     } catch (e) {
         console.error("[REST] Room Fetch Error:", e);
         res.status(500).json({ error: "Failed to fetch rooms" });
@@ -617,14 +620,15 @@ function mapFinishedRoom(room) {
     };
 }
 
-async function getPublicRoomsPayload(preview = false) {
+async function getPublicRoomsPayload(preview = false, mode = null) {
     const completedRooms = preview ? [] : (await getFinishedRooms())
-        .filter(room => !room.isPrivate)
+        .filter(room => !room.isPrivate && (!mode || room.mode === mode))
         .slice(0, 30)
         .map(mapFinishedRoom);
-    const activeRooms = livePublicRooms().map(mapPublicRoom);
+    const activeRooms = livePublicRooms().filter(room => !mode || room.auctionMode === mode).map(mapPublicRoom);
     const totalPlayers = activeRooms.reduce((sum, r) => sum + r.players, 0);
     return {
+        ...(mode ? { mode } : {}),
         active: preview ? activeRooms.slice(0, 3) : activeRooms,
         completed: completedRooms,
         totalRooms: activeRooms.length,
@@ -1228,7 +1232,7 @@ io.on('connection', (socket) => {
                     offline: false
                 }
             },
-            auctionMode: isRivalsRoom ? 'rivals' : (['mega', 'mini'].includes(auctionMode) ? auctionMode : 'mega'),
+            auctionMode: isRivalsRoom ? 'rivals' : (STANDARD_MODES.includes(auctionMode) ? auctionMode : 'mega'),
             showPlayerRatings: false,
             squadLimit: initialSquadLimit,
             purse: initialPurse,
@@ -1250,6 +1254,7 @@ io.on('connection', (socket) => {
             ok: true,
             code,
             players: state.players,
+            auctionMode: room.auctionMode,
             showPlayerRatings: room.showPlayerRatings,
             squadLimit: room.squadLimit,
             purse: room.purse,
@@ -1806,13 +1811,14 @@ io.on('connection', (socket) => {
         if (!currentRoom || !currentPlayerId) return;
         const room = await getRoom(currentRoom);
         if (!room || currentPlayerId !== room.hostId) return;
-        if (room.roomType === 'rivals') return;
+        if (room.roomType === 'rivals' || room.started || !STANDARD_MODES.includes(mode)) return;
         room.auctionMode = mode;
         room.squadLimit = getDefaultSquadLimit(mode);
         room.purse = DEFAULT_PURSE;
         markRoomDirty(room);
         const state = getLobbyState(room);
         io.to(currentRoom).emit('lobby-update', state);
+        if (!room.isPrivate) broadcastRoomList();
         await persistRoom(room);
     });
 
@@ -1896,6 +1902,8 @@ io.on('connection', (socket) => {
         const noTeam = activePlayers.find(p => !p.teamId);
         if (noTeam) return cb?.({ ok: false, error: `${noTeam.name} hasn't selected a team` });
 
+        // The host cannot change the published set order, prices or overseas flags.
+        if (room.auctionMode === 'mini2027') playerQueue = buildMini2027Queue();
         const validQueue = Array.isArray(playerQueue)
             && playerQueue.length > 0
             && playerQueue.length <= 800

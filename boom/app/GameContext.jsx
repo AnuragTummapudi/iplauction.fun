@@ -3,6 +3,7 @@
 import { createContext, useContext, useState, useEffect, useRef, useReducer, useMemo, startTransition } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import { v4 as uuidv4 } from 'uuid';
+import { MINI_2027_SETS, buildMini2027Queue } from './data/mini2027.mjs';
 import { MEGA_SETS } from '../src/megaPlayers';
 import { MEGA_AUCTION_SET_ORDER } from './data/playerRatings';
 import { useSocket, playPulse, playSaleSound } from '../src/useSocket';
@@ -57,10 +58,13 @@ export function getAuctionSizes() {
     mega: sets.reduce((total, set) => total + set.players.length, 0),
     sets: sets.length,
     mini: buildMiniPlayers().length,
+    mini2027: MINI_2027_SETS.reduce((total, set) => total + set.players.length, 0),
+    mini2027Sets: MINI_2027_SETS.length,
   };
 }
 
 export function buildQueue(mode) {
+  if (mode === "mini2027") return buildMini2027Queue();
   if (mode === "mini") {
     const miniPool = buildMiniPlayers();
     return shuffle(miniPool).map((p, i) => ({ ...p, id: i, setName: p.setName || "Mini Auction" }));
@@ -283,6 +287,7 @@ export function GameProvider({ children }) {
     // ── Rejoin logic ──
     const search = new URLSearchParams(window.location.search);
     const roomParam = search.get('room');
+    if (!roomParam && search.get('mode') === 'mini2027') return;
     const storedRoom = localStorage.getItem("ipl_room_code");
     const savedName = localStorage.getItem("ipl_player_name");
     const savedPlayMode = localStorage.getItem("ipl_play_mode");

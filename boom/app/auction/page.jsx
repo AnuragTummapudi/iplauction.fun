@@ -155,6 +155,7 @@ const UpcomingModal = memo(function UpcomingModal({ isOpen, onClose, upcomingPla
                             <span style={{ fontSize: 10, color: ROLE_C[player.role], letterSpacing: 1, fontFamily: "var(--font-main), sans-serif", fontWeight: 700 }}>
                               {player.role.toUpperCase()}
                             </span>
+                            {Number.isFinite(player.base) && <span style={{ color: "#cbd5e1", fontSize: 11 }}>{fmt(player.base)}</span>}
                             {player.overseas && (
                               <span style={{ fontSize: 9, background: "#6366f120", color: "#818cf8", padding: "1px 5px", borderRadius: 999, letterSpacing: 1, fontWeight: 700 }}>
                                 OS
@@ -369,12 +370,13 @@ function AuctionContent() {
       return acc;
     }, {});
 
+    if (currentMode === 'mini2027') return groups;
     Object.keys(groups).forEach(category => {
       groups[category].sort((a, b) => a.name.localeCompare(b.name));
     });
 
     return groups;
-  }, [upcomingPlayers]);
+  }, [upcomingPlayers, currentMode]);
 
   const teamOwnerMap = useMemo(() => new Map(
     (lobbyPlayers || [])
@@ -2115,7 +2117,7 @@ function AuctionContent() {
                           <div style={{ color:'#555', fontSize:10, marginTop:2 }}>Cannot be changed after room creation</div>
                         </div>
                         <span style={{ background:`${GOLD}18`, border:`1px solid ${GOLD}40`, color:GOLD, fontSize:11, fontWeight:700, padding:'3px 10px', borderRadius:5, letterSpacing:.5 }}>
-                          {isRivals ? 'Rivals Auction' : (isMulti ? lobbyMode : auctionMode) === 'mega' ? 'Mega Auction' : 'Mini Auction'}
+                          {isRivals ? 'Rivals Auction' : currentMode === 'mini2027' ? 'IPL 2027 Mini Auction' : currentMode === 'mega' ? 'Mega Auction' : 'Mini Auction'}
                         </span>
                       </div>
                     </div>
@@ -2308,11 +2310,12 @@ function AuctionContent() {
                         <span style={{ fontFamily:"var(--font-main), sans-serif", fontSize:14, color:'#fff', letterSpacing:2 }}>{cat.toUpperCase()}</span>
                         <span style={{ fontSize:10, color:CYAN, background:`${CYAN}15`, padding:'1px 6px', borderRadius:3, fontWeight:700 }}>{players.length}</span>
                       </div>
-                      <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:6 }}>
+                      <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(210px, 100%), 1fr))', gap:6 }}>
                         {players.map((p,i) => (
                           <div key={i} style={{ background:'#0d0d10', border:'1px solid #1a1a1a', borderRadius:6, padding:'7px 9px', display:'flex', justifyContent:'space-between', alignItems:'center', gap:8 }}>
                             <span style={{ fontSize:12, color:'#aaa', minWidth:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{p.name}</span>
                             <span style={{ display:'flex', alignItems:'center', gap:5, flexShrink:0 }}>
+                              {Number.isFinite(p.base) && <span style={{ color: '#cbd5e1', fontSize: 11 }}>{fmt(p.base)}</span>}
                               {p.overseas && <span className="ac-os-badge">OS</span>}
                               <span style={{ fontSize:10, color:ROLE_C[p.role] }}>{ROLE_EMOJI[p.role]}</span>
                             </span>
@@ -2868,7 +2871,7 @@ function SelectionScreen({ mySquad, onSubmit, submitted, playersNeeded = 11, mod
   const [selected, setSelected] = useState([]);
   const [showFinalizeConfirm, setShowFinalizeConfirm] = useState(false);
   const normalizedMode = String(mode || 'mega').toLowerCase();
-  const ratingMode = normalizedMode === 'mini' ? 'mini' : 'mega';
+  const ratingMode = normalizedMode === 'rivals' ? 'mega' : normalizedMode;
   const isRivalsMode = normalizedMode === 'rivals' || gs?.roomType === 'rivals';
   const minimumSquadNeeded = isRivalsMode ? playersNeeded : squadLimit;
 
