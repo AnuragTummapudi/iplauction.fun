@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, Suspense, useCallback, useMemo, memo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useGame, getAuctionSizes } from '../GameContext';
+import PrivateWatch from './PrivateWatch';
 import AppDialog from '../components/AppDialog';
 import BrandLink from '../components/BrandLink';
 import { getBackendUrl } from '../lib/backendUrl';
@@ -1011,7 +1012,8 @@ const LobbyChatBox = memo(function LobbyChatBox({ chatLog, emit, roomCode, myNam
   );
 });
 
-function BrowseRooms({ mini2027, name, setName, nameRef, serverRooms, completedRooms, fetchRooms, loading, error, doJoin, onViewCompleted, liveStats, onBack, onCreate, GOLD }) {
+function BrowseRooms({ mini2027, name, setName, nameRef, serverRooms, privateRooms, completedRooms, fetchRooms, loading, error, doJoin, onViewCompleted, liveStats, onBack, onCreate, GOLD }) {
+  const [watching, setWatching] = useState(null);
   const [activeTab, setActiveTab] = useState('waiting'); // Show joinable rooms first!
 
   // Filter logic
@@ -1024,8 +1026,8 @@ function BrowseRooms({ mini2027, name, setName, nameRef, serverRooms, completedR
   ), []);
 
   const liveRooms = useMemo(
-    () => sortRoomsStable(serverRooms.filter(r => r.status === 'active')),
-    [serverRooms, sortRoomsStable]
+    () => [...sortRoomsStable(serverRooms.filter(r => r.status === 'active')), ...privateRooms],
+    [serverRooms, privateRooms, sortRoomsStable]
   );
   const waitingRooms = useMemo(
     () => sortRoomsStable(serverRooms.filter(r => r.status === 'lobby')),
@@ -1043,7 +1045,7 @@ function BrowseRooms({ mini2027, name, setName, nameRef, serverRooms, completedR
 
   return (
     <div className="rb-shell" style={{ position: 'relative', zIndex: 5, animation: 'fadeIn .4s ease' }}>
-      {/* ── Header ── */}
+      {watching && <PrivateWatch watchId={watching.watchId} mode={modeTitle(watching.mode)} onClose={() => setWatching(null)} />}
       <div className="rb-header" style={{ borderBottom: '1px solid #111', background: '#0a0a0aee', backdropFilter: 'blur(12px)' }}>
         <div className="rb-header-row" style={{ marginBottom: 16 }}>
           <button className="rb-back-btn" onClick={onBack} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, letterSpacing: 1 }}>
@@ -1053,7 +1055,7 @@ function BrowseRooms({ mini2027, name, setName, nameRef, serverRooms, completedR
             <div className="rb-title" style={{ fontSize: 26, letterSpacing: 2 }}>{mini2027 ? 'IPL 2027 MINI' : 'BROWSING'} <span style={{ color: GOLD }}>ROOMS</span></div>
             <div className="rb-subtitle" style={{ fontSize: 10, letterSpacing: 2, color: '#444' }}>{liveStats.rooms} PUBLIC LOBBIES ACTIVE</div>
             <div className="rb-subtitle" style={{ fontSize: 10, letterSpacing: 2, color: '#5b6472', marginTop: 4 }}>
-              PRIVATE ROOMS REQUIRE A CODE
+              {privateRooms.length} PRIVATE LIVE · WATCH WITHOUT A CODE
             </div>
           </div>
           <div className="rb-header-actions">
@@ -1109,6 +1111,12 @@ function BrowseRooms({ mini2027, name, setName, nameRef, serverRooms, completedR
       {/* ── Rooms list ── */}
       <div className="rb-rooms-list" style={{ background: '#080808' }}>
         <div style={{ maxWidth: 1440, margin: '0 auto' }}>
+          {activeTab === 'live' && (
+            <div style={{ color: '#b8bec9', fontSize: 13, marginBottom: 18 }}>
+              {liveRooms.length - privateRooms.length} public · {privateRooms.length} private live
+              {privateRooms.length > 0 && ' · No name or code needed to watch private auctions'}
+            </div>
+          )}
           {loading && displayRooms.length === 0 ? (
             <div className="rb-room-grid">
               {[0, 1, 2, 3].map((item) => (
@@ -1145,7 +1153,7 @@ function BrowseRooms({ mini2027, name, setName, nameRef, serverRooms, completedR
                 const teamLimit = isRivals ? 2 : 10;
                 
                 return (
-                  <div key={room.code} className="rb-room-card" 
+                  <div key={room.watchId || room.code} className="rb-room-card"
                     style={{ 
                       animation: 'fadeUp .34s ease both',
                       background: '#0d0d0d',
@@ -1162,12 +1170,12 @@ function BrowseRooms({ mini2027, name, setName, nameRef, serverRooms, completedR
                       <div style={{ flex: 1 }}>
                         <div className="rb-card-topline">
                           <span className={`rb-status-dot ${isActive ? 'live' : 'waiting'}`} />
-                          <div className="rb-room-code" style={{ fontSize: 12, color: GOLD, background: `${GOLD}11`, padding: '2px 8px', borderRadius: 4 }}>{room.code}</div>
-                        <div style={{ fontSize: 9, color: '#444', letterSpacing: 1, textTransform: 'uppercase' }}>{modeTitle(room.mode)}</div>
+                          <div className="rb-room-code" style={{ fontSize: 12, color: GOLD, background: `${GOLD}11`, padding: '2px 8px', borderRadius: 4 }}>{room.isPrivate ? 'PRIVATE' : room.code}</div>
+                        <div style={{ fontSize: 10, color: '#afb6c0', letterSpacing: 1, textTransform: 'uppercase' }}>{modeTitle(room.mode)}</div>
                         {isRivals && <div style={{ fontSize: 9, color: '#f97316', letterSpacing: 1, textTransform: 'uppercase', border: '1px solid #f9731640', background: '#f9731614', padding: '2px 6px', borderRadius: 999 }}>RIVALS</div>}
                         {isCompleted && <div style={{ fontSize: 9, color: '#22c55e', letterSpacing: 1, textTransform: 'uppercase' }}>RESULTS READY</div>}
                         </div>
-                        <div className="rb-room-name" style={{ fontSize: 28, letterSpacing: 1 }}>{room.name || 'Mega Auction'}</div>
+                        <div className="rb-room-name" style={{ fontSize: 28, letterSpacing: 1 }}>{room.isPrivate ? room.teams.join(' · ') || 'Private auction' : room.name || 'Mega Auction'}</div>
                         {isRivals && room.rivalsMatch && (
                         <div style={{ marginTop: 8, fontSize: 11, color: '#94A3B8', letterSpacing: 1 }}>
                             {room.rivalsMatch.homeTeam} VS {room.rivalsMatch.awayTeam}
@@ -1183,13 +1191,20 @@ function BrowseRooms({ mini2027, name, setName, nameRef, serverRooms, completedR
 
                     <div className="rb-room-footer">
                        <div className="rb-room-meta">
-                          {isCompleted
+                          {room.isPrivate
+                            ? <span style={{ color: '#afb6c0' }}>Watch only · #{room.watchId.slice(0, 4).toUpperCase()}</span>
+                            : isCompleted
                             ? <>Finished {room.finishedAt ? new Date(room.finishedAt).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'recently'}</>
                             : <>Hosted by <span style={{ color: '#888', fontWeight: 700 }}>{room.host}</span></>
                           }
                        </div>
                        <div className="rb-room-actions">
-                        {isCompleted ? (
+                        {room.isPrivate ? (
+                          <button className="rb-join-btn" onClick={() => setWatching(room)}
+                            style={{ width: 'auto', padding: '10px 24px', borderRadius: 8, background: GOLD, color: '#080808' }}>
+                            WATCH
+                          </button>
+                        ) : isCompleted ? (
                           <button 
                             className="rb-join-btn" 
                             onClick={() => onViewCompleted(room)}
@@ -1258,6 +1273,7 @@ function RoomContent() {
   const [purse,       setPurse]       = useState(DEFAULT_PURSE);
   const [showPlayerRatings, setShowPlayerRatings] = useState(false);
   const [serverRooms, setServerRooms] = useState([]);
+  const [privateRooms, setPrivateRooms] = useState([]);
   const [completedRooms, setCompletedRooms] = useState([]);
   const [recentRooms, setRecentRooms] = useState([]);
   const [liveStats,   setLiveStats]   = useState({ rooms: 0, players: 0 });
@@ -1433,6 +1449,7 @@ function RoomContent() {
       const filterRooms = (rooms = []) => mini2027 ? rooms.filter(room => room.mode === 'mini2027') : rooms;
       const active = filterRooms(data?.active);
       setServerRooms(active);
+      setPrivateRooms(filterRooms(data?.privateLive));
       setCompletedRooms(filterRooms(data?.completed));
       setLiveStats(mini2027 && data?.mode !== 'mini2027'
         ? { rooms: active.length, players: active.reduce((sum, room) => sum + room.players, 0) }
@@ -2070,7 +2087,7 @@ function RoomContent() {
                 : 'NO PUBLIC ROOMS — CREATE ONE!'}
             </div>
             <div style={{ color:'#667085', fontSize:11, letterSpacing:2, marginTop:-10, marginBottom:18 }}>
-              PRIVATE ROOMS ARE HIDDEN. USE YOUR INVITE CODE TO JOIN.
+              PRIVATE ROOMS NEED A CODE TO PLAY. ANYONE CAN WATCH ONCE LIVE.
             </div>
 
             <div className="rp-choices">
@@ -2207,7 +2224,7 @@ function RoomContent() {
                   />
                   <ToggleCard
                     selected={isPrivate} onSelect={() => setIsPrivate(true)}
-                    accentColor={GOLD} title="PRIVATE" sub="Invite code only"
+                    accentColor={GOLD} title="PRIVATE" sub="Invite to play · Public viewing once live"
                     icon={<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>}
                   />
                 </div>
@@ -2340,6 +2357,7 @@ function RoomContent() {
           setName={setName}
           nameRef={nameRef}
           serverRooms={serverRooms}
+          privateRooms={privateRooms}
           completedRooms={completedRooms}
           fetchRooms={fetchRooms}
           loading={roomsLoading}

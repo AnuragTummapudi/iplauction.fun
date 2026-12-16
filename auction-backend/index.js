@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { buildMini2027Queue } from '../boom/app/data/mini2027.mjs';
 import express from 'express';
 import compression from 'compression';
@@ -264,6 +265,13 @@ function markRoomDirty(room) {
     if (!room) return 0;
     room.revision = (room.revision || 0) + 1;
     room.updatedAt = Date.now();
+    if (room.isPrivate && room.started && !room._watchPending) {
+        room._watchPending = true;
+        queueMicrotask(() => {
+            room._watchPending = false;
+            updatePrivateView(room);
+        });
+    }
     return room.revision;
 }
 
@@ -456,6 +464,7 @@ app.delete('/api/admin/rooms/:code', async (req, res) => {
             }
             clearScheduledPersist(code);
             rooms.delete(code);
+            if (room.watchId) updatePrivateView(room);
             await redis.del(`room:${code}`);
             await removeFromPublicIndex(code);
             removedActive = true;
@@ -501,7 +510,9 @@ async function removeFromFinishedIndex(code) {
 async function removeRoom(code) {
     if (!code) return;
     clearScheduledPersist(code);
+    const room = rooms.get(code.toUpperCase());
     rooms.delete(code.toUpperCase());
+    if (room?.watchId) updatePrivateView(room);
     await redis.del(`room:${code.toUpperCase()}`, `room_queue:${code.toUpperCase()}`, `room_rev:${code.toUpperCase()}`);
     await removeFromPublicIndex(code.toUpperCase());
     console.log(`[ROOM] ${code} fully removed from memory and Redis`);
@@ -620,6 +631,62 @@ function mapFinishedRoom(room) {
     };
 }
 
+// Public viewers never enter the invite-only socket room or its player roster.
+function canWatch(room) {
+    return room?.isPrivate && room.started && room.status === 'active' && room.gameState
+        && !isRoomOver(room) && getActivePlayers(room).some(p => hasLiveSocket(p.socketId));
+}
+
+function privateListing(room) {
+    const teams = getActivePlayers(room).map(p => p.teamId).filter(Boolean);
+    room.watchId ||= randomUUID();
+    return {
+        watchId: room.watchId,
+        isPrivate: true, status: 'active', mode: room.auctionMode,
+        roomType: room.roomType, teams, players: teams.length,
+    };
+}
+
+function watchState(room) {
+    const gs = room.gameState;
+    const player = gs.playerQueue[gs.currentIdx];
+    const teams = [...getClaimedTeamIds(room)];
+    return {
+        watchId: room.watchId, phase: gs.phase, paused: gs.isPaused, timer: gs.timer,
+        player: player?.name, bid: gs.currentBid, leader: gs.currentBidder,
+        teams: teams.map(id => ({ id, purse: gs.purses[id], size: gs.squads[id]?.length || 0 })),
+        sales: gs.auctionLog.slice(0, 4).map(({ player, bidder, price }) => ({
+            name: player.name, team: bidder, price,
+        })),
+    };
+}
+
+function updatePrivateView(room) {
+    const live = rooms.get(room.code) === room && canWatch(room);
+    const lineup = live ? privateListing(room).teams.join(',') : null;
+    if (lineup !== room._watchLineup) {
+        room._watchLineup = lineup;
+        broadcastRoomList();
+    }
+    const channel = 'watch:' + room.watchId;
+    if (!io.sockets.adapter.rooms.has(channel)) {
+        room._watchSnapshot = null;
+        return;
+    }
+    if (!live) {
+        room._watchSnapshot = null;
+        io.to(channel).emit('private-ended', { watchId: room.watchId });
+        io.in(channel).socketsLeave(channel);
+        return;
+    }
+    const state = watchState(room);
+    // Chat and other private-only changes should not generate spectator traffic.
+    const snapshot = JSON.stringify({ ...state, timer: undefined });
+    if (snapshot === room._watchSnapshot) return;
+    room._watchSnapshot = snapshot;
+    io.to(channel).emit('private-state', state);
+}
+
 async function getPublicRoomsPayload(preview = false, mode = null) {
     const completedRooms = preview ? [] : (await getFinishedRooms())
         .filter(room => !room.isPrivate && (!mode || room.mode === mode))
@@ -630,6 +697,9 @@ async function getPublicRoomsPayload(preview = false, mode = null) {
     return {
         ...(mode ? { mode } : {}),
         active: preview ? activeRooms.slice(0, 3) : activeRooms,
+        privateLive: preview ? [] : [...rooms.values()]
+            .filter(room => (!mode || room.auctionMode === mode) && canWatch(room))
+            .map(privateListing),
         completed: completedRooms,
         totalRooms: activeRooms.length,
         totalPlayers,
@@ -670,6 +740,7 @@ async function saveRoom(room) {
             name: room.name,
             hostId: room.hostId,
             status: room.status,
+            watchId: room.watchId,
             isPrivate: room.isPrivate || false,
             showPlayerRatings: !!room.showPlayerRatings,
             auctionMode: room.auctionMode || 'mega',
@@ -1145,6 +1216,7 @@ function startGameTick(room) {
             clearInterval(room.timerInterval);
             room.timerInterval = null;
             rooms.delete(room.code.toUpperCase());
+            if (room.watchId) updatePrivateView(room);
             persistRoom(room);
             return;
         }
@@ -1156,6 +1228,9 @@ function startGameTick(room) {
         } else {
             // Only broadcast state every second — no extra delay
             io.to(room.code).emit('timer-tick', { timer: gs.timer });
+            if (room.watchId && io.sockets.adapter.rooms.has('watch:' + room.watchId)) {
+                io.to('watch:' + room.watchId).volatile.emit('private-tick', { watchId: room.watchId, timer: gs.timer });
+            }
         }
     }, 1000);
 }
@@ -1176,6 +1251,25 @@ io.on('connection', (socket) => {
     console.log(`[+] ${socket.id} connected`);
     let currentRoom = null;
     let currentPlayerId = null;
+
+    let watching = null;
+    socket.on('watch-private', payload => {
+        const watchId = payload?.watchId;
+        if (watching) socket.leave('watch:' + watching);
+        watching = null;
+        const room = typeof watchId === 'string' && watchId.length === 36
+            && [...rooms.values()].find(r => r.watchId === watchId);
+        if (!canWatch(room)) return socket.emit('private-ended', { watchId });
+        watching = watchId;
+        socket.join('watch:' + watchId);
+        socket.emit('private-state', watchState(room));
+    });
+    socket.on('unwatch-private', ({ watchId } = {}) => {
+        if (watching && watching === watchId) {
+            socket.leave('watch:' + watching);
+            watching = null;
+        }
+    });
 
     // ── Create Room ──
     socket.on('create-room', async ({ playerName, isPrivate, roomName, playerId, roomType, matchKey, auctionMode, squadLimit, purse }, cb) => {
@@ -2352,7 +2446,7 @@ io.on('connection', (socket) => {
 
         // Transfer host if needed
         if (room.hostId === currentPlayerId) {
-            const newHost = activePlayers.find(p => !p.isSpectator) || activePlayers[0];
+            const newHost = activePlayers.find(p => !p.isSpectator) || (!room.isPrivate && activePlayers[0]);
             if (newHost) {
                 room.hostId = newHost.id;
                 if (room.players[newHost.id]) room.players[newHost.id].isHost = true;

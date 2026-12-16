@@ -1,0 +1,38 @@
+.panel {
+  margin: auto;
+  width: min(460px, 94vw);
+  max-height: 88dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #101010;
+  color: #fafafa;
+  border: 1px solid #363636;
+  border-radius: 18px;
+  padding: clamp(16px, 4vw, 26px);
+  font: 14px/1.45 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.panel::backdrop { background: #000c; }
+.panel header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.panel small, .panel thead { text-transform: uppercase; font-size: 11px; letter-spacing: .08em; color: #bcbcbc; }
+.panel button {
+  background: #242424;
+  border: 1px solid #404040;
+  border-radius: 50%;
+  color: white;
+  font-size: 24px;
+  flex: 0 0 42px;
+  height: 42px;
+  cursor: pointer;
+}
+.panel h2, .panel h3 { font-family: var(--font-main), sans-serif; font-weight: 500; letter-spacing: .03em; }
+.panel h2 { font-size: 24px; margin: 0; }
+.score { margin-top: 20px; border-radius: 12px; background: #241a17; padding: 18px; }
+.score small, .leading { color: #ff926e; }
+.score h3 { font-size: 32px; line-height: 1.1; margin: 6px 0; overflow-wrap: anywhere; }
+.score strong { font-size: 20px; }
+.panel table { width: 100%; border-collapse: collapse; margin-top: 16px; text-align: right; }
+.panel td, .panel th { padding: 8px 0; border-bottom: 1px solid #292929; }
+.panel tr > :first-child { text-align: left; overflow-wrap: anywhere; }
+.panel tr > :last-child { white-space: nowrap; padding-left: 8px; }
+.panel p { margin: 24px 0 10px; }

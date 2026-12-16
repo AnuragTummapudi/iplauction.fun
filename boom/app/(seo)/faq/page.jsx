@@ -10,7 +10,7 @@ export const metadata = createMetadata({
 });
 
 const questions = [...coreFaqs,
-  { question: 'Why is my room missing from Live Rooms?', answer: 'Private rooms stay off the public list. Share the invite link directly. A public lobby also disappears when everyone disconnects. Reopen the original invite promptly in the same browser.' },
+  { question: 'Why is my room missing from Live Rooms?', answer: 'Private lobbies are hidden until the host starts. Share the invite link with your players. Once live, anyone can watch under In Progress without a code. A public lobby also disappears when everyone disconnects. Reopen the original invite promptly in the same browser.' },
   { question: 'How many friends can play?', answer: 'A standard auction supports up to ten managers, one per franchise. Other friends can join as spectators. Rivals uses two managers.' },
   { question: 'What happens if my connection drops?', answer: 'The browser tries to reconnect automatically. Use the original tab or reopen the invite on the same device and browser. Clearing site data or switching browsers can lose the identity tied to your team.' },
   { question: 'Can I join a private auction after it starts?', answer: 'New arrivals can watch. To manage a team, join before the host starts. Returning managers can reconnect to their existing teams.' },
